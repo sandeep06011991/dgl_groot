@@ -1,6 +1,6 @@
 % ===========================================================================
 % Section 3: an overhead roofline -- a roofline on the unavoidable overhead of
-% a parallelism strategy, used to choose between gsplit, DGL (data parallel),
+% a parallelism strategy, used to choose between Gsplit, DGL (data parallel),
 % and the pipeline.
 % Assumptions are typeset in red via \assume{...}; author-softenable
 % weaknesses via \flag{...}.
@@ -16,11 +16,11 @@
 \providecommand{\Tflops}{\mathit{TFLOPS}}                       % peak dense compute (FLOP/s)
 \providecommand{\BWnet}{\mathit{BW}_{\mathit{net}}}             % interconnect / network bandwidth
 \providecommand{\BWdram}{\mathit{BW}_{\mathit{DRAM}}}           % random HBM gather bandwidth
-% work of a layer. gsplit has no redundancy, so its work is the useful work.
-\providecommand{\flopsU}{\mathit{flops}_{\mathit{split}}}       % dense FLOPs gsplit performs (= useful FLOPs)
+% work of a layer. Gsplit has no redundancy, so its work is the useful work.
+\providecommand{\flopsU}{\mathit{flops}_{\mathit{split}}}       % dense FLOPs Gsplit performs (= useful FLOPs)
 \providecommand{\flopsdp}{\mathit{flops}_{\mathit{dp}}}         % dense FLOPs data parallelism performs
 \providecommand{\bytesG}{\mathit{bytes}_{\mathit{gather}}}      % neighbour-gather bytes of a layer
-\providecommand{\Sgs}{\mathit{bytes}_{\mathit{shuffle}}}        % bytes gsplit shuffles
+\providecommand{\Sgs}{\mathit{bytes}_{\mathit{shuffle}}}        % bytes Gsplit shuffles
 % redundancy of data parallelism, as a fraction of the useful work
 \providecommand{\rhoF}{\rho^{\mathit{flops}}_{\mathit{dp}}}     % redundant FLOPs / useful FLOPs
 \providecommand{\rhoB}{\rho^{\mathit{bytes}}_{\mathit{dp}}}     % redundant gather bytes / useful gather bytes
@@ -41,7 +41,7 @@
 \label{sec:floorline}
 
 \paraq{What is this section for?}
-Sections~\ref{sec:limitations} and~\ref{sec:hybrids} showed that gsplit's gain over data-parallel
+Sections~\ref{sec:limitations} and~\ref{sec:hybrids} showed that Gsplit's gain over data-parallel
 training is not uniform: the same model is faster or slower than DGL depending on its depth and
 hidden size, the graph, and the interconnect. This section builds a model that explains that
 behaviour. We model each strategy mathematically, in terms of the work it performs and the
@@ -56,7 +56,7 @@ bandwidth, and places it on one shared axis, arithmetic intensity, so that the k
 from the ceiling shows how far it sits from peak. It can compare two implementations of the same
 kernel, since both consume the same two resources and differ only in where they fall under the
 roof. Our systems differ from that setting in two ways. First, our strategies do not consume the
-same resources: data parallelism shuffles nothing across the interconnect and gsplit computes
+same resources: data parallelism shuffles nothing across the interconnect and Gsplit computes
 nothing redundantly, so the ratio a roofline plots is zero for one strategy and unbounded for the
 other. Second, a roofline decides between implementations only when the goal is to maximise the
 achieved FLOP rate, and under that goal data parallelism always wins: its redundant computation
@@ -66,9 +66,9 @@ and we need a different construction.
 
 \paraq{What does the section derive?}
 We derive a roofline-inspired model built on \emph{overhead}. The non-redundant work of a
-mini-batch is the work gsplit's compute performs, since gsplit computes each row exactly once;
+mini-batch is the work Gsplit's compute performs, since Gsplit computes each row exactly once;
 anything beyond it is overhead: the redundant computation of data parallelism, and the shuffle
-gsplit itself pays to avoid that redundancy. The model prices these overheads against each other
+Gsplit itself pays to avoid that redundancy. The model prices these overheads against each other
 and identifies the regions in which each strategy gains. The remainder of this section derives the
 roofline and validates it against measurements.
 
@@ -77,7 +77,7 @@ roofline and validates it against measurements.
 \label{sec:cm-floor}
 
 \paraq{How much work does each strategy perform in a layer?}
-Consider one layer on the busiest GPU. gsplit computes nothing redundantly, so the dense FLOPs it
+Consider one layer on the busiest GPU. Gsplit computes nothing redundantly, so the dense FLOPs it
 performs, $\flopsU$, are the useful work of the layer. Data parallelism (DGL) recomputes rows that
 other GPUs also compute, which adds a fraction $\rhoF$ of redundant computation on top:
 \begin{equation}
@@ -89,14 +89,14 @@ DGL shuffles nothing, so its time is this work at the peak dense rate $\Tflops$:
   \mathit{time}_{\mathit{dp}} = \frac{\flopsdp}{\Tflops} = \frac{(1+\rhoF)\ast \flopsU}{\Tflops} .
   \label{eq:time-dp}
 \end{equation}
-gsplit avoids the redundant FLOPs by moving $\Sgs$ bytes over the interconnect, at bandwidth
+Gsplit avoids the redundant FLOPs by moving $\Sgs$ bytes over the interconnect, at bandwidth
 $\BWnet$ and serially with its compute:
 \begin{equation}
   \mathit{time}_{\mathit{split}} = \frac{\flopsU}{\Tflops} + \frac{\Sgs}{\BWnet} .
   \label{eq:time-gs}
 \end{equation}
 Both times contain the same term $\flopsU/\Tflops$. The strategies differ only in the
-\emph{additional} time each pays on top of it, redundant compute for DGL and the shuffle for gsplit:
+\emph{additional} time each pays on top of it, redundant compute for DGL and the shuffle for Gsplit:
 \begin{equation}
   \tdp = \frac{\rhoF\ast \flopsU}{\Tflops},
   \qquad
@@ -117,12 +117,12 @@ What is left after removing the useful term is the optimal additional time:
   \label{eq:floor-overheads}
 \end{equation}
 A roofline plots a rate against a ratio of the two resources. The ratio here is the \emph{shuffle
-savings}, the redundant FLOPs of DGL that gsplit saves per byte it shuffles:
+savings}, the redundant FLOPs of DGL that Gsplit saves per byte it shuffles:
 \begin{equation}
   \inten = \frac{\rhoF\ast \flopsU}{\Sgs} .
   \label{eq:savings}
 \end{equation}
-The rate is the redundant FLOPs handled per additional second, performed by DGL or saved by gsplit.
+The rate is the redundant FLOPs handled per additional second, performed by DGL or saved by Gsplit.
 Dividing the redundant FLOPs by the optimal additional time~\eqref{eq:floor-overheads} gives the
 roofline:
 \begin{equation}
@@ -138,7 +138,7 @@ ridge:
 \end{equation}
 The roofline~\eqref{eq:roofline} bounds every strategy. A real DGL run takes at least $\tdp$
 of additional time, so the additional FLOPs it performs per second cannot exceed the compute peak; a
-real gsplit run takes at least $\tgs$, so the FLOPs its shuffle saves per second cannot exceed
+real Gsplit run takes at least $\tgs$, so the FLOPs its shuffle saves per second cannot exceed
 $\BWnet$ times the savings:
 \begin{equation}
 \begin{aligned}
@@ -152,7 +152,7 @@ $\BWnet$ times the savings:
   \label{eq:regions}
 \end{equation}
 Each strategy on its own is therefore the region \emph{under} one line -- horizontal for DGL,
-slanting for gsplit -- and since the optimum~\eqref{eq:time-opt} takes the faster strategy at every
+slanting for Gsplit -- and since the optimum~\eqref{eq:time-opt} takes the faster strategy at every
 value of the savings, the achievable set is the \emph{union} of the two regions and its boundary is
 exactly~\eqref{eq:roofline}.
 
@@ -160,7 +160,7 @@ exactly~\eqref{eq:roofline}.
 Equation~\eqref{eq:roofline} is derived, not borrowed. A roofline bounds a single kernel by its own
 arithmetic intensity against its own two resources; its two branches are two limits on one
 computation. Here each branch is a different \emph{strategy} spending a different resource, the
-horizontal axis is a ratio \emph{across} strategies -- the FLOPs DGL would redo over the bytes gsplit
+horizontal axis is a ratio \emph{across} strategies -- the FLOPs DGL would redo over the bytes Gsplit
 would move -- and the maximum in~\eqref{eq:roofline} is the minimum over strategies
 in~\eqref{eq:time-opt} read as a rate. The ceiling-and-ridge shape is a consequence of that minimum,
 which is why the roofline's reading -- achievable below, ridge as crossover -- transfers; the model
@@ -180,7 +180,7 @@ itself is new.
   \node[below] at (2.4,-0.3) {\scriptsize (a) DGL: FLOPs done};
 \end{tikzpicture}
 \hspace{3em}
-% (b) gsplit: FLOPs saved per second, BW_net * savings
+% (b) Gsplit: FLOPs saved per second, BW_net * savings
 \begin{tikzpicture}[scale=0.72]
   \draw[->] (0,0) -- (5.2,0) node[right]{\scriptsize $\inten$};
   \draw[->] (0,0) -- (0,4.2) node[above]{\scriptsize FLOP/s};
@@ -188,7 +188,7 @@ itself is new.
   \draw[very thick] (0,0) -- (4.6,3.68);
   \node[rotate=39] at (2.0,2.1) {\scriptsize $\BWnet\ast \inten$};
   \node at (3.5,0.9) {\scriptsize achievable};
-  \node[below] at (2.4,-0.3) {\scriptsize (b) gsplit: FLOPs saved};
+  \node[below] at (2.4,-0.3) {\scriptsize (b) Gsplit: FLOPs saved};
 \end{tikzpicture}
 \par\medskip
 % (c) union = optimal upper bound = roofline
@@ -203,40 +203,40 @@ itself is new.
   \draw[dashed] (2.5,0) -- (2.5,2.0);
   \node[below] at (2.5,0) {\scriptsize $\inten^\star$};
   \node at (1.2,1.0) {\scriptsize DGL};
-  \node at (3.9,1.2) {\scriptsize gsplit};
+  \node at (3.9,1.2) {\scriptsize Gsplit};
   \node[below] at (2.4,-0.3) {\scriptsize (c) union: optimal bound};
 \end{tikzpicture}
 \caption{The overhead roofline, derived from the optimal time~\eqref{eq:time-opt}. Additional FLOPs
 per additional second against the shuffle savings $\inten=\Fdp/\Sgs$. (a)~DGL performs the additional FLOPs at no more than
-the compute peak: a horizontal line at $\Tflops$. (b)~gsplit saves them by shuffling at $\BWnet$: a
+the compute peak: a horizontal line at $\Tflops$. (b)~Gsplit saves them by shuffling at $\BWnet$: a
 slanting line $\BWnet\ast \inten$. Under each line the strategy is achievable but running below
 peak; above it is unachievable. (c)~A layer may use either, so the achievable set is the union and its
 boundary $\max(\Tflops,\BWnet\ast \inten)$ is the optimal upper bound~\eqref{eq:roofline}; the two
 cross at the ridge $\inten^\star=\Tflops/\BWnet$~\eqref{eq:ridge}. Only the \emph{side of the ridge}
-is read: left of it DGL pays less overhead, right of it gsplit does.}
+is read: left of it DGL pays less overhead, right of it Gsplit does.}
 \label{fig:roofline}
 \end{figure}
 
 \paraq{Reading the roofline}
 Figure~\ref{fig:roofline} draws the lines. Panel~(a) is DGL: it performs its redundant FLOPs no
 faster than the compute peak, a horizontal line at $\Tflops$ whatever the savings. Panel~(b) is
-gsplit: a shuffle of $\Sgs$ bytes at $\BWnet$ \emph{saves} the $\Fdp$ redundant FLOPs, so the FLOPs it
+Gsplit: a shuffle of $\Sgs$ bytes at $\BWnet$ \emph{saves} the $\Fdp$ redundant FLOPs, so the FLOPs it
 saves per second grow with the savings, a slanting line through the origin. Under each line the
 strategy is achievable but running below peak; above it is unachievable. Panel~(c) combines them: a
 layer may run either strategy, so the achievable set is the union of the two regions and its boundary
 $\max(\Tflops,\BWnet\ast \inten)$ is the optimal upper bound. Left of the ridge the compute roof
-binds and DGL attains it; right of the ridge the interconnect branch binds and gsplit attains it, and
+binds and DGL attains it; right of the ridge the interconnect branch binds and Gsplit attains it, and
 because a fixed shuffle stands in for ever more redundant compute as the savings grow, that branch
 is unbounded. The roofline is built from peak rates, so every measured point lies below it; the
 gap to the roof is the model's optimism, which we do not predict. What we read is the side of the
 ridge:
 \begin{equation}
-  \boxed{\ \text{DGL beats gsplit at a layer}\iff
+  \boxed{\ \text{DGL beats Gsplit at a layer}\iff
          \inten=\frac{\Fdp}{\Sgs} < \frac{\Tflops}{\BWnet}=\inten^\star.\ }
   \label{eq:floor-rule}
 \end{equation}
 The interconnect moves the ridge; the model, depth, and hidden size move the savings ($\Fdp$ grows
-with depth, $\Fdp/\Sgs$ with hidden size). A hybrid with split point $k$ is DGL below $k$ and gsplit
+with depth, $\Fdp/\Sgs$ with hidden size). A hybrid with split point $k$ is DGL below $k$ and Gsplit
 above it; it wins when the rule changes sign across the layers of one model
 (Section~\ref{sec:cm-layers}).
 
@@ -259,7 +259,7 @@ additional DRAM random bytes per additional second:
   \mathit{time}_{\mathit{dp}} &= \frac{(1+\rhoB)\ast \bytesG}{\BWdram}
   && \text{\small DGL} \notag\\
   \mathit{time}_{\mathit{split}} &= \frac{\bytesG}{\BWdram} + \frac{\Sgs}{\BWnet}
-  && \text{\small gsplit} \notag\\
+  && \text{\small Gsplit} \notag\\
   \mathit{time}^{\mathit{add}}_{\mathit{opt}} &= \min\!\Big(\frac{\Bdp}{\BWdram},\ \frac{\Sgs}{\BWnet}\Big)
   \notag\\
   \rate_{\mathit{m}}(\intenm) &= \frac{\Bdp}{\mathit{time}^{\mathit{add}}_{\mathit{opt}}}
@@ -270,7 +270,7 @@ additional DRAM random bytes per additional second:
   \label{eq:ridge-mem}
 \end{align}
 As before, a real DGL run reads its redundant gather bytes no faster than $\BWdram$ (a horizontal
-line) and a real gsplit run saves them no faster than $\BWnet$ times the gather savings (a slanting
+line) and a real Gsplit run saves them no faster than $\BWnet$ times the gather savings (a slanting
 line); the optimum takes the faster strategy, so the achievable set is the union of the two regions
 and its boundary is~\eqref{eq:floor-mem} (Figure~\ref{fig:roofline-mem}).
 
@@ -288,7 +288,7 @@ and its boundary is~\eqref{eq:floor-mem} (Figure~\ref{fig:roofline-mem}).
   \node[below] at (2.4,-0.3) {\scriptsize (a) DGL: random bytes read};
 \end{tikzpicture}
 \hspace{3em}
-% (b) gsplit: gather bytes saved per second, BW_net * savings_m
+% (b) Gsplit: gather bytes saved per second, BW_net * savings_m
 \begin{tikzpicture}[scale=0.72]
   \draw[->] (0,0) -- (5.2,0) node[right]{\scriptsize $\intenm$};
   \draw[->] (0,0) -- (0,4.2) node[above]{\scriptsize random byte/s};
@@ -296,7 +296,7 @@ and its boundary is~\eqref{eq:floor-mem} (Figure~\ref{fig:roofline-mem}).
   \draw[very thick] (0,0) -- (4.6,3.68);
   \node[rotate=39] at (2.0,2.1) {\scriptsize $\BWnet\ast \intenm$};
   \node at (3.5,0.9) {\scriptsize achievable};
-  \node[below] at (2.4,-0.3) {\scriptsize (b) gsplit: gather saved};
+  \node[below] at (2.4,-0.3) {\scriptsize (b) Gsplit: gather saved};
 \end{tikzpicture}
 \par\medskip
 % (c) union = optimal upper bound
@@ -311,12 +311,12 @@ and its boundary is~\eqref{eq:floor-mem} (Figure~\ref{fig:roofline-mem}).
   \draw[dashed] (2.5,0) -- (2.5,2.0);
   \node[below] at (2.5,0) {\scriptsize $\intenm^\star$};
   \node at (1.2,1.0) {\scriptsize DGL};
-  \node at (3.9,1.2) {\scriptsize gsplit};
+  \node at (3.9,1.2) {\scriptsize Gsplit};
   \node[below] at (2.4,-0.3) {\scriptsize (c) union: optimal bound};
 \end{tikzpicture}
 \caption{The second roofline, on the HBM resource. Additional DRAM random bytes per additional
 second against the gather savings $\intenm=\Bdp/\Sgs$. (a)~DGL reads its redundant gather bytes at
-no more than the random-access HBM bandwidth: a horizontal line at $\BWdram$. (b)~gsplit saves those
+no more than the random-access HBM bandwidth: a horizontal line at $\BWdram$. (b)~Gsplit saves those
 bytes by shuffling: a slanting line $\BWnet\ast \intenm$. (c)~The union is bounded by
 $\max(\BWdram,\BWnet\ast \intenm)$~\eqref{eq:floor-mem}, crossing at the ridge
 $\intenm^\star=\BWdram/\BWnet$~\eqref{eq:ridge-mem}. Same derivation as Figure~\ref{fig:roofline} with
@@ -325,7 +325,7 @@ HBM in place of compute.}
 \end{figure}
 
 \assume{The gather and the dense work of a layer overlap}, so DGL's overhead is the larger of the two
-redundant costs, so DGL wins only when it is below the shuffle on \emph{both} rooflines; gsplit wins
+redundant costs, so DGL wins only when it is below the shuffle on \emph{both} rooflines; Gsplit wins
 as soon as it is cheaper on \emph{either}. In almost every setting the dense branch binds, so the
 compute roofline~\eqref{eq:roofline} decides; the one place the gather binds is the outermost layer of
 4-layer GAT on products, where the second roofline~\eqref{eq:floor-mem} takes over. Naming both
@@ -336,7 +336,7 @@ resources is what makes the single-roofline rule precise.
 \label{sec:cm-estimate}
 
 \paraq{How are $\flopsU$, $\rhoF$, $\rhoB$, and $\Sgs$ obtained?}
-One sampling pass replays the loaders of DGL, gsplit (with and without a data-parallel prefix), and
+One sampling pass replays the loaders of DGL, Gsplit (with and without a data-parallel prefix), and
 the pipeline, without features or training. For each layer it records the destination rows $n$,
 source rows $n_{\mathit{src}}$, edges $e$, and shuffled rows $m$ on every GPU, plus the distinct
 destination rows pooled across the GPUs. \assume{Per mini-batch, the per-GPU maxima of these counts
@@ -357,7 +357,7 @@ to every destination row, one to the row itself and one to its aggregated neighb
 $\beta_n=2$ is non-zero and its FLOPs scale with $n$. GAT transforms every source row once
 ($\beta_s=1$), takes one attention dot product per source row and one per destination row
 ($\gamma_s=\gamma_n=1$), and forms the attention-weighted sum over edges ($\gamma_e=1$), so its FLOPs
-scale with $n_{\mathit{src}}$ and $e$. Evaluating~\eqref{eq:dense-cost} on gsplit's counts gives the
+scale with $n_{\mathit{src}}$ and $e$. Evaluating~\eqref{eq:dense-cost} on Gsplit's counts gives the
 useful FLOPs $\flopsU$. The gather bytes are $\bytesG=\kappa\ast e\ast s_g$, with $\kappa$ the rows
 gathered per edge and $s_g$ the bytes of a gathered row (the input row for SAGE, the transformed row
 $z$ for GAT), and the shuffle bytes are $\Sgs=m\ast s$, with $s$ the bytes of an input row. \assume{Modelled time
@@ -365,9 +365,9 @@ is a training step, forward plus backward: compute counts $3\times$ the forward 
 the input layer) and the shuffle $2\times$ the forward bytes, rows out and gradients back.} The
 redundancy $\redund$ is the ratio
 of rows a strategy pays for to rows the mini-batch needs: DGL's per-GPU frontiers overlap, so it
-recomputes rows; gsplit's partitions are disjoint, so its $\redund$ is only the load imbalance of the
+recomputes rows; Gsplit's partitions are disjoint, so its $\redund$ is only the load imbalance of the
 busiest GPU above the mean. The derivation's redundancy
-fractions are then $\rhoF=\rhoB=\redund$ for DGL. gsplit and the hybrids use a global
+fractions are then $\rhoF=\rhoB=\redund$ for DGL. Gsplit and the hybrids use a global
 mini-batch of $1024$ seeds split across $4$ GPUs by partition; DGL gives each GPU $256$. The three
 rates $\Tflops$, $\BWdram$, $\BWnet$ come from microbenchmarks (Table~\ref{tab:cm-microbench}),
 \assume{one fixed rate per resource and hidden size, used for every layer}.
@@ -426,7 +426,7 @@ least redundant and the layers farthest away are the largest. The algorithm ther
 farthest layer towards the seeds and stops at the first layer that prefers DGL: every layer nearer
 the seeds is smaller and also prefers DGL, so it inherits the choice. A layer prefers DGL only when
 it is left of the ridge on both rooflines (Section~\ref{sec:cm-second}). The split point $k$ is
-where the rule flips, and a pure strategy is the boundary case: $k=0$ is gsplit, $k=L$ is DGL.
+where the rule flips, and a pure strategy is the boundary case: $k=0$ is Gsplit, $k=L$ is DGL.
 
 \begin{algorithm}[h]
 \caption{Choosing the split point $k$ of an $L$-layer model. Layers $1,\dots,k$ (nearest the
@@ -442,7 +442,7 @@ seeds) run data-parallel; layers $k{+}1,\dots,L$ run split.}
     \State \Return $k=\ell$ \Comment{layers $1,\dots,\ell$ inherit DGL}
   \EndIf
 \EndFor
-\State \Return $k=0$ \Comment{no layer prefers DGL: pure gsplit}
+\State \Return $k=0$ \Comment{no layer prefers DGL: pure Gsplit}
 \end{algorithmic}
 \end{algorithm}
 
@@ -455,13 +455,13 @@ identical and to overlap perfectly.} Write the full compute and shuffle times of
   \label{eq:layer-times}
 \end{equation}
 the useful dense work $\flopsU/\Tflops$ inflated by redundancy, and the shuffle. DGL pays
-$\mathit{time}^{\mathit{cmp}}$ (no shuffle) and gsplit pays
+$\mathit{time}^{\mathit{cmp}}$ (no shuffle) and Gsplit pays
 $\mathit{time}^{\mathit{cmp}}+\mathit{time}^{\mathit{net}}$ serially; the pipeline overlaps them,
 so its layer costs $\max(\mathit{time}^{\mathit{cmp}},\mathit{time}^{\mathit{net}})$, with the
 redundancy of its two micro-batches, $\redund_{\mathit{pipe}}$, in place of $\redund$. Substituting
 $\redund_{\mathit{pipe}}$ and the overlap into Equations~\eqref{eq:floor-overheads}--\eqref{eq:floor-rule}
 reproduces the whole construction, so we do not redraw it. The choice is between the pipeline and
-gsplit, and because compute is typically large enough to hide the shuffle, the pipeline's overhead
+Gsplit, and because compute is typically large enough to hide the shuffle, the pipeline's overhead
 collapses to its redundant compute alone; the comparison then turns on $\redund_{\mathit{pipe}}$, and
 we make the choice at the bottom (largest) layer, as above.
 
@@ -472,5 +472,5 @@ alternative strategies, a flat compute ceiling and a rising interconnect branch 
 that is a decision boundary between strategies. The useful work is the same for every strategy, so only the overhead and the side
 of the ridge matter; real runs sit below the roof and are not predicted. Built from
 one sampling pass and three measured rates, the rule picks a strategy per layer, a split point across
-layers, and the pipeline-versus-gsplit choice at the bottom layer. Section~\ref{sec:res-table}
+layers, and the pipeline-versus-Gsplit choice at the bottom layer. Section~\ref{sec:res-table}
 reports how often the pick matches the measured winner.

@@ -2,15 +2,15 @@
 \label{sec:hybrids}
 
 \paraq{What does this section propose?}
-Section~\ref{sec:limitations} showed that neither full split parallelism (gsplit) nor data
+Section~\ref{sec:limitations} showed that neither full split parallelism (Gsplit) nor data
 parallelism (DGL) is faster across the measured space. Both strategies sit at the ends of a
-spectrum: gsplit computes each node once, on its owning GPU, but pays an all-to-all
+spectrum: Gsplit computes each node once, on its owning GPU, but pays an all-to-all
 \textbf{shuffle} at every layer; data parallelism never shuffles, but every GPU recomputes the
-overlapping parts of its neighbourhood. In this section, we introduce two hybrids that keep gsplit's
+overlapping parts of its neighbourhood. In this section, we introduce two hybrids that keep Gsplit's
 partition-aware shuffle where it pays off and avoid or hide it where it does not: a
 \emph{data-parallel hybrid}, which removes shuffles (Section~\ref{sec:hybrid-dp}), and a
 \emph{pipeline hybrid}, which overlaps them with computation (Section~\ref{sec:hybrid-pipeline}).
-We then measure both against gsplit (Section~\ref{sec:hybrid-empirical}).
+We then measure both against Gsplit (Section~\ref{sec:hybrid-empirical}).
 
 \subsection{Hybrid Data Parallelism}
 \label{sec:hybrid-dp}
@@ -19,11 +19,11 @@ We then measure both against gsplit (Section~\ref{sec:hybrid-empirical}).
 We divide the model's layers at a \textbf{split point} $k$. Layers $0,\ldots,k{-}1$, counted
 from the seed nodes, run as \textbf{data parallelism}: each GPU samples and computes the
 neighbourhood of its own seed shard on replicated features, with no cross-GPU shuffle. Layers
-$k,\ldots,L{-}1$ run as gsplit-style \textbf{split} parallelism, with a shuffle before each
+$k,\ldots,L{-}1$ run as Gsplit-style \textbf{split} parallelism, with a shuffle before each
 layer (Figure~\ref{fig:data-split}): at layer $k$ each GPU still computes its own frontier but
 receives that layer's inputs from their owning GPUs, and from layer $k{+}1$ on every node is
 computed by its owner.
-Setting $k{=}0$ recovers full split (gsplit), and $k{=}L$ recovers pure data parallelism.
+Setting $k{=}0$ recovers full split (Gsplit), and $k{=}L$ recovers pure data parallelism.
 % Detail: in the code k is num_redundant_layers (config.num_redundant_layer -> model num_dp and
 % sampler SetNumDP); DDP already all-reduces parameter gradients, so the DP prefix needs no new
 % reduction. Correctness verified by micro-tests MT1/MT2 (plans/01_dp_plus_split.md).
@@ -67,7 +67,7 @@ We run the pipeline over full split ($k{=}0$) only, because it does not combine 
 data-parallel prefix: the prefix layers have no shuffle, so there is nothing for the other micro-batch to overlap with.
 Overlap only helps when there is enough computation to cover the shuffle. Each micro-batch holds half of the
 mini-batch's seeds, so the two live micro-batches together occupy roughly the memory of one
-mini-batch, and an optimizer step consumes the same number of seeds as in gsplit.
+mini-batch, and an optimizer step consumes the same number of seeds as in Gsplit.
 % Measured runs (2026-11-14) use micro_batch_size = batch_size // 2 and include the DGL fix
 % e8c6acc8 (broadcast-offset copy on the current stream), without which GAT crashed with an
 % illegal memory access whenever the pipeline ran on a non-default CUDA stream.
@@ -117,10 +117,10 @@ We measure every hybrid configuration on the same grid as Section~\ref{sec:limit
 setup of the chapter introduction, and report per-epoch and training-only times as there. For each
 configuration we run the data-parallel hybrid at every interior split point
 $k\in\{1,\ldots,L{-}1\}$ and the pipeline hybrid (two micro-batches of $512$ seeds each), and we
-compare the fastest data-parallel variant and the pipeline against baseline gsplit ($k{=}0$).
+compare the fastest data-parallel variant and the pipeline against baseline Gsplit ($k{=}0$).
 % Detail: pipeline variants with k>0 mix the pipeline with the data-parallel hybrid, so they
 % are not measured; the pipeline column isolates the effect of overlap alone.
-% Detail: k = L (pure data parallelism) is not run as a gsplit variant; DGL in
+% Detail: k = L (pure data parallelism) is not run as a Gsplit variant; DGL in
 % Section~\ref{sec:limitations} is the data-parallel reference.
 % Detail: "best" is purely mechanical -- the minimum measured per-epoch time per family
 % (gen_hybrid_table.py docstring). A family whose every variant ran out of memory is shown as OOM.
@@ -135,7 +135,7 @@ compare the fastest data-parallel variant and the pipeline against baseline gspl
 %     (recomputed 2026-11-14 from results/hybrid_ablation.csv after the pipeline re-run)
 %     40 configs; hybrid faster in 37 (exceptions: GAT NVLink L=2 on both graphs, products GAT
 %     NVLink L=4); Delta range -6.0% .. +38.9%; DP family fastest in 40/40; pipeline slower than
-%     baseline gsplit in 40/40 (-69.9% .. -4.6%; closest: papers100M SAGE L=3 h=4096 NVLink);
+%     baseline Gsplit in 40/40 (-69.9% .. -4.6%; closest: papers100M SAGE L=3 h=4096 NVLink);
 %     0 OOM / crash; PCIe Delta > NVLink Delta in 20/20 pairs; SAGE Delta > GAT Delta in 19/20;
 %     papers100M > products in 16/20; L=2->4 raises Delta in 7/8 ladders; h=256->4096 raises
 %     Delta in 7/8; best DP k = L-1 in 37/40.
@@ -143,9 +143,9 @@ compare the fastest data-parallel variant and the pipeline against baseline gspl
 
 \paraq{What do the tables report?}
 \textbf{Results.} Tables~\ref{tab:hybrid-products} and~\ref{tab:hybrid-papers100m} report, per
-configuration, baseline gsplit, the fastest data-parallel variant with its winning split point
+configuration, baseline Gsplit, the fastest data-parallel variant with its winning split point
 $k$, and the pure pipeline, together with $\Delta$, the fastest hybrid's improvement over
-baseline gsplit.
+baseline Gsplit.
 
 \FloatBarrier
 \input{tables/hybrid_papers100M}
@@ -154,11 +154,11 @@ baseline gsplit.
 
 \paraq{What do the tables show?}
 \textbf{Observations.} Across the $40$ configurations, the fastest hybrid is faster than baseline
-gsplit in $37$, with a per-epoch $\Delta$ ranging from $-6\%$ to $+39\%$. The three exceptions
+Gsplit in $37$, with a per-epoch $\Delta$ ranging from $-6\%$ to $+39\%$. The three exceptions
 are GAT on NVLink: $L{=}2$ on both graphs and $L{=}4$ on products.
 \begin{itemize}\itemsep1pt
   \item \emph{Strategy.} The data-parallel hybrid is the fastest hybrid in all $40$
-        configurations. The pure pipeline is slower than baseline gsplit in all $40$, by $4.6\%$
+        configurations. The pure pipeline is slower than baseline Gsplit in all $40$, by $4.6\%$
         (papers100M SAGE, $L{=}3$, $h{=}4096$, NVLink) to $70\%$ (papers100M GAT, $L{=}2$,
         PCIe); within each graph and model, its gap is smallest at $L{=}3$, $h{=}4096$ on NVLink.
   \item \emph{Split point.} The fastest data-parallel variant uses the largest interior split
@@ -169,14 +169,14 @@ are GAT on NVLink: $L{=}2$ on both graphs and $L{=}4$ on products.
         of the $8$ hidden-size ladders; increasing $L$ from $2$ to $4$ raises it in $7$ of the $8$
         depth ladders.
   \item \emph{Model.} SAGE gains more than GAT in $19$ of the $20$ paired configurations, the
-        opposite of the model trend in gsplit's gain over DGL (Section~\ref{sec:limitations}).
+        opposite of the model trend in Gsplit's gain over DGL (Section~\ref{sec:limitations}).
   \item \emph{Memory.} Every configuration of both hybrids completed; none ran out of memory.
 \end{itemize}
 
 \paraq{What does this section conclude?}
-\textbf{Conclusion.} The hybrids improve on gsplit in $37$ of $40$ configurations, but the best
+\textbf{Conclusion.} The hybrids improve on Gsplit in $37$ of $40$ configurations, but the best
 split point and the size of the gain vary across configurations, and the pure pipeline does not
-improve on gsplit in any of them. Choosing a configuration therefore requires searching over the
+improve on Gsplit in any of them. Choosing a configuration therefore requires searching over the
 strategy, the split point $k$, and the hardware. In this section, we performed that search by brute
 force, measuring every variant on real multi-GPU hardware, which is too expensive to repeat
 for every new model, graph, or machine. Section~\ref{sec:roofline} replaces this sweep with a

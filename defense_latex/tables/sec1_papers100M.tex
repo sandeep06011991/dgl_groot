@@ -3,10 +3,10 @@
 \centering
 \caption{\textbf{papers100M.} Per-epoch time (s); \emph{training-only} time
 (forward+backward) in parentheses --- the compute that survives a perfect feature
-cache. $\Delta$ is gsplit's improvement over DGL (\textbf{positive $=$ gsplit faster}),
+cache. $\Delta$ is Gsplit's improvement over DGL (\textbf{positive $=$ Gsplit faster}),
 shown as per-epoch $(\text{training})$. Two single-axis ablations per model crossing at
 the \textbf{default} $(L{=}3,\,h{=}1024)$ --- the value \emph{spanned} (multirow) in each
-block: a hidden sweep at $L{=}3$, then a depth sweep at $h{=}1024$. gsplit runs at a
+block: a hidden sweep at $L{=}3$, then a depth sweep at $h{=}1024$. Gsplit runs at a
 $0\%$ feature cache; PCIe is emulated via \texttt{NCCL\_P2P\_DISABLE=1}. Features random.}
 \label{tab:sec1-papers}
 \setlength{\tabcolsep}{4pt}
@@ -15,7 +15,7 @@ $0\%$ feature cache; PCIe is emulated via \texttt{NCCL\_P2P\_DISABLE=1}. Feature
 \hline
 \multicolumn{3}{|c|}{} & \multicolumn{3}{c|}{\textbf{PCIe (emul.)}} & \multicolumn{3}{c|}{\textbf{NVLink}} \\
 \cline{4-9}
-\textbf{Model} & $\mathbf{h}$ & $\mathbf{L}$ & DGL & gsplit & $\Delta$ & DGL & gsplit & $\Delta$ \\
+\textbf{Model} & $\mathbf{h}$ & $\mathbf{L}$ & DGL & Gsplit & $\Delta$ & DGL & Gsplit & $\Delta$ \\
 \hline
 \multirow{6}{*}{\textbf{SAGE}} & $256$ & \multirow{3}{*}{$3$} & 12.47 (5.41) & 13.86 (6.59) & $-11\%\,(-22\%)$ & 11.66 (5.05) & 13.36 (5.76) & $-15\%\,(-14\%)$ \\
  & $1024$ &  & 14.96 (8.27) & 21.37 (14.69) & $-43\%\,(-78\%)$ & 14.23 (7.46) & 16.90 (9.34) & $-19\%\,(-25\%)$ \\

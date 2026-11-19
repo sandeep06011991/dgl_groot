@@ -7,14 +7,14 @@
 The floorline of Section~\ref{sec:roofline} is correct when the strategy it picks is the strategy
 that measures fastest. We check this on the grid of Section~\ref{sec:hybrids}, reusing its
 measurements: for each configuration, the floorline picks the strategy with the smallest modelled
-overhead among DGL, gsplit, and the hybrids $0<k<L$ (Section~\ref{sec:cm-layers}), and we compare
+overhead among DGL, Gsplit, and the hybrids $0<k<L$ (Section~\ref{sec:cm-layers}), and we compare
 that pick with the fastest measured strategy by forward plus backward time, the part of an epoch
 the floorline models. No measured time is fitted.
 % Detail: the pipeline is not a candidate in Table~\ref{tab:final-grid}; Section~\ref{sec:hybrids}
-% measured it slower than baseline gsplit in all 40 configurations.
+% measured it slower than baseline Gsplit in all 40 configurations.
 
 \paraq{How is the check scored?}
-Every strategy is a split point $k$, the number of leading data-parallel layers: gsplit is $k{=}0$,
+Every strategy is a split point $k$, the number of leading data-parallel layers: Gsplit is $k{=}0$,
 the hybrids are $0<k<L$, and DGL is $k{=}L$. A pick \emph{agrees} with the measured winner when
 its split point is the winner's or one layer from it; a pick two or more layers away is a miss.
 The floorline ranks strategies by a lower bound on their overhead; it does not predict their times,
@@ -35,9 +35,9 @@ is named in parentheses; red is a miss.
 %     products GAT   PCIe 3/5, NVLink 1/5      papers100M GAT   PCIe 4/5, NVLink 0/5
 %     one layer off (12), pick -> measured winner:
 %       DGL -> h2 at L=3 (6), DGL -> h3 at L=4 (1), h1 -> DGL at L=2 (2),
-%       h1 -> gsplit (1), h1 -> h2 (2)
+%       h1 -> Gsplit (1), h1 -> h2 (2)
 %     misses (8), all NVLink, all with k_pick < k_best:
-%       gsplit -> h2 at L=3 (4), gsplit -> h3 at L=4 (2), h1 -> DGL at L=3 (1), h1 -> h3 at L=4 (1)
+%       Gsplit -> h2 at L=3 (4), Gsplit -> h3 at L=4 (2), h1 -> DGL at L=3 (1), h1 -> h3 at L=4 (1)
 %   Extended sweep (69 settings, exact match 68%): results/roofline/agreement.csv,
 %   tables/roofline_agreement{,_summary}.tex, tables/roofline_grid_all.tex -- not printed.
 % ---------------------------------------------------------------------------------------------
@@ -45,7 +45,7 @@ is named in parentheses; red is a miss.
 \begin{table}[h]
 \centering
 \caption{Floorline pick vs.\ measured winner on the grid of Section~\ref{sec:hybrids}. Each cell is
-the pick (D~=~DGL, G~=~gsplit, h$k$~=~hybrid with split point $k$). Dark green~=~exact match;
+the pick (D~=~DGL, G~=~Gsplit, h$k$~=~hybrid with split point $k$). Dark green~=~exact match;
 light green~=~one layer from the measured winner (in parentheses); red~=~two or more layers away. Two single-axis
 ablations per model crossing at the default $(L{=}3,\,h{=}1024)$: a hidden sweep at $L{=}3$, then a
 depth sweep at $h{=}1024$. Four A100 GPUs, global mini-batch $1024$, forward plus backward time.
@@ -57,7 +57,7 @@ GAT shuffle time is scaled by the calibration constant of Section~\ref{sec:cm-es
 \paraq{Where does it agree, and where does it miss?}
 \expected{to verify against the table.} Every PCIe cell is green. The red cells are all on NVLink,
 and in each of them the floorline picks fewer data-parallel layers than the measured winner has:
-it picks gsplit or $k{=}1$ where a hybrid with a larger $k$, or DGL, measures fastest. The
+it picks Gsplit or $k{=}1$ where a hybrid with a larger $k$, or DGL, measures fastest. The
 light-green cells are mostly DGL picked where the hybrid $k{=}L{-}1$ wins.
 Most red cells are GAT: its shuffle moves narrow rows of the transformed features, whose
 small-message all-to-all runs below peak bandwidth, and the single calibration constant of

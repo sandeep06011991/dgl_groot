@@ -1,21 +1,21 @@
-\section{gsplit Weaknesses}
+\section{Gsplit Weaknesses}
 \label{sec:limitations}
 
 \paraq{What does this section establish?}
-In this section, we quantify how gsplit's performance relative to the DGL baseline changes as we
+In this section, we quantify how Gsplit's performance relative to the DGL baseline changes as we
 vary the interconnect, the graph, the GNN model, and the model's width and depth. We explore these
-factors systematically, so that each shift in gsplit's gain can be traced back to the factor that
+factors systematically, so that each shift in Gsplit's gain can be traced back to the factor that
 caused it.
 
 \paraq{Why compare the two systems at a $0\%$ feature cache?}
-We compare \textbf{gsplit} (\(k{=}0\), i.e.\ full split parallelism; see
+We compare \textbf{Gsplit} (\(k{=}0\), i.e.\ full split parallelism; see
 Section~\ref{sec:hybrids}) against \textbf{DGL} with the feature cache disabled in both systems.
-Because gsplit partitions the graph, its GPUs jointly hold a single distributed feature cache, which
+Because Gsplit partitions the graph, its GPUs jointly hold a single distributed feature cache, which
 attains a higher hit rate than the replicated cache of a data-parallel baseline. This caching
 advantage is orthogonal to the cost under study, namely the feature shuffles introduced by split
 parallelism, and a $0\%$ cache removes it; the comparison therefore represents the least favourable
-setting for gsplit. For each configuration we report the per-epoch time and, in parentheses, the
-\emph{training-only} time (forward${}+{}$backward). Since gsplit's shuffles occur within the forward
+setting for Gsplit. For each configuration we report the per-epoch time and, in parentheses, the
+\emph{training-only} time (forward${}+{}$backward). Since Gsplit's shuffles occur within the forward
 and backward passes, the training-only time captures its full communication cost; it also
 approximates the epoch time under an ideal cache that eliminates feature loading.
 
@@ -29,12 +29,12 @@ We report one table per graph (Tables~\ref{tab:sec1-products} and~\ref{tab:sec1-
 Within each model, we run two single-factor ablations around a default
 configuration of $L{=}3$ layers and hidden size $h{=}1024$. The first varies the hidden size,
 $h\in\{256,1024,4096\}$, at $L{=}3$. The second varies the depth, $L\in\{2,3,4\}$, at $h{=}1024$.
-These two factors govern gsplit's communication: the hidden size sets the volume of each shuffle,
+These two factors govern Gsplit's communication: the hidden size sets the volume of each shuffle,
 and the depth sets the number of shuffles per iteration.
 
 \paraq{Results: what do the tables report?}
 \textbf{Results.} Tables~\ref{tab:sec1-products} and~\ref{tab:sec1-papers} report the per-epoch and
-training-only times of DGL and gsplit for every configuration.
+training-only times of DGL and Gsplit for every configuration.
 
 % ---------------------------------------------------------------------------------------------
 % REPRODUCTION PIPELINE (for review; not printed)
@@ -53,7 +53,7 @@ training-only times of DGL and gsplit for every configuration.
 %      -> tables/sec1_products.tex, tables/sec1_papers100M.tex
 %      (grid constants HID_SWEEP / DEPTH_SWEEP / anchors live in gen_sec1_tables.py and must match
 %       gen_settings.py; Delta definition is in the table captions.)
-%      --k selects gsplit's num_redundant_layers (default 0 = pure split). sweep_all.csv also holds
+%      --k selects Gsplit's num_redundant_layers (default 0 = pure split). sweep_all.csv also holds
 %      the Section-2 hybrid rows (k>0) at the same 0%-cache cells, so the k filter is what keeps
 %      them out of these tables. gen_settings.py / run_settings.py likewise key cells on k.
 %   Note: rows from the removed legacy driver sweep.sh (pivot h=256, 5 epochs, 10G cache, quiver)
@@ -101,15 +101,15 @@ training-only times of DGL and gsplit for every configuration.
 \FloatBarrier
 
 \paraq{What do the tables show?}
-\textbf{Observations.} gsplit's gain over DGL is \emph{non-uniform}. Across the $40$ distinct
-configurations, the per-epoch $\Delta$ ranges from $-73\%$ to $+30\%$; gsplit is faster in $13$
+\textbf{Observations.} Gsplit's gain over DGL is \emph{non-uniform}. Across the $40$ distinct
+configurations, the per-epoch $\Delta$ ranges from $-73\%$ to $+30\%$; Gsplit is faster in $13$
 configurations and slower in $27$.
 % Detail: 40 = 2 graphs x 2 models x 2 interconnects x 5 points per model (shared default counted once).
 Each factor shifts $\Delta$ in a dominant direction, but none does so uniformly, and none guarantees
 a gain.
 \begin{itemize}\itemsep1pt
   \item \emph{Interconnect.} Moving from emulated PCIe to NVLink raises $\Delta$ in $17$ of the $20$
-        paired configurations, while DGL's own times are nearly unchanged. Even so, gsplit remains
+        paired configurations, while DGL's own times are nearly unchanged. Even so, Gsplit remains
         slower than DGL in $12$ of the $20$ NVLink configurations.
         % Detail: the three exceptions (NVLink lowers Delta) are shallow or narrow configurations,
         % e.g. products SAGE at L=2: -28% -> -49%.
@@ -136,15 +136,15 @@ a gain.
 
 % Redundant with the Conclusion (kept for reference, not printed):
 % \paraq{Why do these results motivate hybrid parallelism?}
-% Neither pure split parallelism (gsplit, $k{=}0$) nor pure data parallelism (DGL) is faster across
+% Neither pure split parallelism (Gsplit, $k{=}0$) nor pure data parallelism (DGL) is faster across
 % the measured space; each wins in part of it. This leaves room for configurations that mix the two
 % strategies within a single model, which Section~\ref{sec:hybrids} explores.
 
 \paraq{What does this section conclude?}
-\textbf{Conclusion.} At a $0\%$ feature cache, gsplit's gain over DGL is \emph{non-uniform}:
+\textbf{Conclusion.} At a $0\%$ feature cache, Gsplit's gain over DGL is \emph{non-uniform}:
 $\Delta$ ranges from $-73\%$ to $+30\%$ and changes sign along $10$ of the $16$ ablation ladders.
 No single factor (interconnect, depth, hidden size, model, or graph) yields a uniform conclusion;
-each shifts $\Delta$ in a dominant direction with exceptions, and none guarantees a gain. gsplit
+each shifts $\Delta$ in a dominant direction with exceptions, and none guarantees a gain. Gsplit
 therefore cannot be relied on as a fixed strategy, which motivates the hybrid-parallelism search of
 Section~\ref{sec:hybrids}.
 
