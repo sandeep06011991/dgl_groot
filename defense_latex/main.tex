@@ -34,7 +34,7 @@
 % \expdiag{...}  marks where a figure/diagram is planned.
 \newcommand{\expdiag}[1]{\emph{[Expected diagram: #1]}}
 
-\title{Gsplit: Partition-Aware Distributed GNN Training\\[4pt]
+\title{Extending Gsplit: Partition-Aware Distributed GNN Training\\[4pt]
        \large Dissertation --- Hybrid Parallelism Chapter}
 \author{Sandeep Polisetty}
 \date{\today}
@@ -49,40 +49,45 @@
 In the preceding chapters we built \textbf{Gsplit}, a partition-aware distributed
 GNN training system, and showed that it trains correctly and outperforms the state of the art
 across a range of settings. In Gsplit, each GPU owns a METIS partition weighted by sampling
-frequency, and sampling, feature loading, and the model forward/backward exchange only
-boundary data across GPUs via NCCL. This chapter starts from a tension our ablation studies exposed:
-\emph{the gain from Gsplit is not uniform}---depending on the setting, Gsplit can be faster or slower
-than a data-parallel baseline.
+frequency; sampling, feature loading, and the model forward/backward exchange only
+boundary data across GPUs via NCCL. This chapter builds on an observation from our earlier ablation studies:
+\emph{Gsplit's gain is inconsistent across settings}---as the model grows, the gain increases in some settings and decreases in others.
 
 \paraq{Which settings make Gsplit's gain inconsistent, and why?}
-Two model parameters change the cost of the cross-partition \textbf{shuffles}:
+As the model grows, two parameters raise the cost of the cross-partition \textbf{shuffles}:
 \textbf{depth} (every additional layer adds another all-to-all shuffle) and
-\textbf{hidden size} (every shuffle moves a larger feature volume). Both also change the computation
-and data-loading savings that splitting provides, so neither has a consistent effect: as models grow
-deeper or wider, Gsplit's training time relative to the baseline improves in some settings and
-degrades in others, depending on the GNN model, the graph, and the interconnect. 
+\textbf{hidden size} (every shuffle moves a larger feature volume).
+Both also change the computation and data-loading savings that splitting provides, so the net gain
+depends on the GNN model, the graph, and the interconnect.
 
 \paraq{What does this chapter do about it, and in what order?}
-In this chapter, we (i)~\emph{quantify} how Gsplit's gain over the DGL baseline varies
+In this chapter, we (i)~\emph{characterize} where Gsplit's gain over the data-parallel baseline is inconsistent
 (Section~\ref{sec:limitations}); (ii)~propose \emph{two hybrid parallelism
-schemes}---a data-parallel hybrid and a pipeline hybrid---that address the communication costs exposed by our system
-(Section~\ref{sec:hybrids}); (iii)~introduce a \emph{floorline}, a lower bound on each strategy's
-overhead whose ridge names the strategy to use, and condense it into rules of thumb for choosing a
-strategy per layer (Section~\ref{sec:roofline}); and (iv)~validate the floorline by checking
-whether its pick matches the measured winner (Section~\ref{sec:results}).
+schemes}---a data-parallel hybrid and a pipeline hybrid---that reduce the communication cost of splitting
+(Section~\ref{sec:hybrids}); (iii)~introduce a \emph{roofline-inspired} model that bounds the gain of each approach,
+together with an algorithm that uses it to choose the approach (Section~\ref{sec:roofline}); and
+(iv)~validate the model by comparing its predicted best approach against the measured best
+(Section~\ref{sec:results}).
 
 \paraq{On what hardware and workloads do we measure?}
-\textbf{Experimental Setup.} All measurements run on a single node with $4{\times}$\textbf{A100-SXM4-80GB} GPUs
+\textbf{Experimental Setup.} The preceding chapters used V100 GPUs, which are now deprecated;
+this chapter uses a single node with $4{\times}$\textbf{A100-SXM4-80GB} GPUs
 connected by NVLink. We emulate a PCIe-class interconnect on the same node by disabling NCCL
 peer-to-peer transfers, which routes the same shuffles over the slower path without changing the
 hardware.
 % Detail: NVLink topology is NV12 (all pairs); the switch is NCCL_P2P_DISABLE=1.
-DGL replicates the full graph on every GPU and gathers features over UVA from host-pinned memory.
+We use DGL as the data-parallel baseline; it samples on a replicated graph and gathers features over UVA from host-pinned memory.
+We disable the feature cache in both systems to isolate the cost of splitting.
+This choice is conservative for Gsplit: its cache achieves a higher local hit rate than a distributed GPU cache (Quiver)
+and a higher overall hit rate than a replicated cache (DGL).
+We therefore report \emph{epoch time (FP + BP)}: the per-epoch time without caching and, in parentheses,
+the time spent in the forward and backward passes.
 % Detail (already stated above): Gsplit runs at k=0; neither system uses a feature cache.
 We train SAGE and GAT models with a neighbour fanout of \textbf{15} per layer and a
-global batch size of \textbf{1024} (divided across the four GPUs). Each configuration runs for \textbf{3 epochs} with the feature cache disabled, and all
-reported times are the mean \emph{per-epoch} time over these epochs. We evaluate
-\textbf{products} and \textbf{papers100M}.
+global batch size of \textbf{1024} (divided across the four GPUs).
+Each configuration runs for \textbf{3 epochs}, and all
+reported times are the mean \emph{per-epoch} time over these epochs.
+We evaluate \textbf{products} and \textbf{papers100M}.
 % Detail: world size 4 (= the 4 GPUs above). arxiv is omitted because it is too small to stress
 % either system.
 % Implementation detail: because we measure time rather than accuracy, node features are synthetic
