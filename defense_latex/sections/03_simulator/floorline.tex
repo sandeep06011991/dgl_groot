@@ -2,12 +2,15 @@
 % Section 3: an overhead roofline -- a roofline on the unavoidable overhead of
 % a parallelism strategy, used to choose between Gsplit, DGL (data parallel),
 % and the pipeline.
-% Assumptions are typeset in red via \assume{...}; author-softenable
-% weaknesses via \flag{...}.
+% Assumptions are wrapped in \assume{...} and stated plainly as "we assume"; they print as normal
+% text. Uncomment \showassumetrue below to highlight them in red for a review pass.
+% Author-softenable weaknesses via \flag{...}.
 % NOTE (author): the overhead model itself is still being revised; this section
 % will be revisited once that is settled.
 % ===========================================================================
-\providecommand{\assume}[1]{{\color{red}#1}}
+\newif\ifshowassume
+% \showassumetrue
+\providecommand{\assume}[1]{\ifshowassume{\color{red}#1}\else#1\fi}
 \providecommand{\flag}[1]{{\color{red}#1}}
 
 % --- notation: descriptive names throughout, set in italics (\mathit) so that
@@ -156,6 +159,60 @@ slanting for Gsplit -- and since the optimum~\eqref{eq:time-opt} takes the faste
 value of the savings, the achievable set is the \emph{union} of the two regions and its boundary is
 exactly~\eqref{eq:roofline}.
 
+% --- Roofline figure, drawn once and used by both rooflines (fig:roofline, fig:roofline-mem) ---
+% Colours follow the hybrid figures: blue = data parallel (DGL), red = shuffle (Gsplit).
+\colorlet{dglc}{blue!70!black}
+\colorlet{gsc}{red!75!black}
+% \rooflinepanels{x symbol}{y label}{flat bound}{slanting bound}{(a) title}{(b) title}
+% Common geometry: roof height 2.0, slant slope 0.8, so the ridge sits at 2.5.
+% A solid coloured line is a strategy's upper bound; the grey region under it is achievable but
+% inefficient (running below peak); above it is unachievable.
+\newcommand{\rooflinepanels}[6]{%
+% (a) DGL alone: flat bound
+\begin{tikzpicture}[scale=0.6]
+  \draw[->] (0,0) -- (5.2,0) node[right]{\scriptsize $#1$};
+  \draw[->] (0,0) -- (0,4.2) node[above]{\scriptsize #2};
+  \fill[black!8] (0,0) rectangle (4.6,2.0);
+  \draw[very thick, dglc] (0,2.0) -- node[above]{\scriptsize $#3$} (4.6,2.0);
+  \node[align=center] at (2.3,1.0) {\scriptsize achievable,\\[-3pt]\scriptsize inefficient};
+  \node at (2.3,3.3) {\scriptsize unachievable};
+  \node[below] at (2.4,-0.3) {\scriptsize (a) #5};
+\end{tikzpicture}
+\hspace{2em}
+% (b) Gsplit alone: slanting bound
+\begin{tikzpicture}[scale=0.6]
+  \draw[->] (0,0) -- (5.2,0) node[right]{\scriptsize $#1$};
+  \draw[->] (0,0) -- (0,4.2) node[above]{\scriptsize #2};
+  \fill[black!8] (0,0) -- (4.6,3.68) -- (4.6,0) -- cycle;
+  \draw[very thick, gsc] (0,0) -- node[sloped,above,pos=0.55]{\scriptsize $#4$} (4.6,3.68);
+  \node[align=center] at (3.45,0.9) {\scriptsize achievable,\\[-3pt]\scriptsize inefficient};
+  \node at (1.6,3.75) {\scriptsize unachievable};
+  \node[below] at (2.4,-0.3) {\scriptsize (b) #6};
+\end{tikzpicture}
+\par\smallskip
+% (c) either strategy: the bound is the upper envelope, flat part from DGL, slanting part from Gsplit.
+% Panel (c) sits on its own row at a larger scale so the labels have room. Its bound carries only the
+% strategy names; the formulas are on panels (a) and (b).
+\begin{tikzpicture}[scale=1.0]
+  \draw[->] (0,0) -- (5.2,0) node[right]{\scriptsize $#1$};
+  \draw[->] (0,0) -- (0,4.2) node[above]{\scriptsize #2};
+  \fill[black!8] (0,0) -- (0,2.0) -- (2.5,2.0) -- (4.6,3.68) -- (4.6,0) -- cycle;
+  % the part of each strategy's line that the other one beats: still achievable, not the bound
+  \draw[thin, dashed, gsc]  (0,0) -- (2.5,2.0);
+  \draw[thin, dashed, dglc] (2.5,2.0) -- (4.6,2.0);
+  % the bound: labels ride the midpoint of their own segment, so they cannot cross a line
+  \draw[very thick, dglc] (0,2.0) -- node[above]{\scriptsize DGL} (2.5,2.0);
+  \draw[very thick, gsc] (2.5,2.0) -- node[sloped,above]{\scriptsize Gsplit} (4.6,3.68);
+  \draw[dashed] (2.5,0) -- (2.5,2.0);
+  \fill (2.5,2.0) circle (1.6pt);
+  \node[below] at (2.5,0) {\scriptsize $#1^\star$};
+  \node[below, dglc] at (1.25,-0.38) {\scriptsize $\leftarrow$ DGL wins};
+  \node[below, gsc] at (3.75,-0.38) {\scriptsize Gsplit wins $\rightarrow$};
+  \node[align=center] at (3.6,0.9) {\scriptsize achievable,\\[-3pt]\scriptsize inefficient};
+  \node at (1.3,3.2) {\scriptsize unachievable};
+  \node[below] at (2.5,-0.85) {\scriptsize (c) either strategy: optimal bound};
+\end{tikzpicture}}
+
 \paraq{How this differs from the roofline}
 Equation~\eqref{eq:roofline} is derived, not borrowed. A roofline bounds a single kernel by its own
 arithmetic intensity against its own two resources; its two branches are two limits on one
@@ -166,65 +223,18 @@ in~\eqref{eq:time-opt} read as a rate. The ceiling-and-ridge shape is a conseque
 which is why the roofline's reading -- achievable below, ridge as crossover -- transfers; the model
 itself is new.
 
-\begin{figure}[h]
-\centering
-% Common geometry: roof height 2.0 (TFLOPS), slant slope 0.8 so the ridge sits at savings*=2.5.
-% (a) DGL: additional FLOPs done, capped at TFLOPS
-\begin{tikzpicture}[scale=0.72]
-  \draw[->] (0,0) -- (5.2,0) node[right]{\scriptsize $\inten$};
-  \draw[->] (0,0) -- (0,4.2) node[above]{\scriptsize FLOP/s};
-  \fill[black!8] (0,0) rectangle (4.6,2.0);
-  \draw[very thick] (0,2.0) -- (4.6,2.0);
-  \node[above] at (2.3,2.0) {\scriptsize $\Tflops$};
-  \node at (2.3,1.0) {\scriptsize achievable};
-  \node[below] at (2.4,-0.3) {\scriptsize (a) DGL: FLOPs done};
-\end{tikzpicture}
-\hspace{3em}
-% (b) Gsplit: FLOPs saved per second, BW_net * savings
-\begin{tikzpicture}[scale=0.72]
-  \draw[->] (0,0) -- (5.2,0) node[right]{\scriptsize $\inten$};
-  \draw[->] (0,0) -- (0,4.2) node[above]{\scriptsize FLOP/s};
-  \fill[black!8] (0,0) -- (4.6,3.68) -- (4.6,0) -- cycle;
-  \draw[very thick] (0,0) -- (4.6,3.68);
-  \node[rotate=39] at (2.0,2.1) {\scriptsize $\BWnet\ast \inten$};
-  \node at (3.5,0.9) {\scriptsize achievable};
-  \node[below] at (2.4,-0.3) {\scriptsize (b) Gsplit: FLOPs saved};
-\end{tikzpicture}
-\par\medskip
-% (c) union = optimal upper bound = roofline
-% Panel (c) sits on its own row at a larger scale so the two line labels have room.
-\begin{tikzpicture}[scale=1.3]
-  \draw[->] (0,0) -- (5.2,0) node[right]{\scriptsize $\inten$};
-  \draw[->] (0,0) -- (0,4.2) node[above]{\scriptsize FLOP/s};
-  \fill[black!8] (0,0) -- (0,2.0) -- (2.5,2.0) -- (4.6,3.68) -- (4.6,0) -- cycle;
-  % labels ride the midpoint of their own segment (sloped), so they cannot cross a line or each other
-  \draw[very thick] (0,2.0) -- node[above]{\scriptsize $\Tflops$} (2.5,2.0)
-                    -- node[sloped,above]{\scriptsize $\BWnet\ast \inten$} (4.6,3.68);
-  \draw[dashed] (2.5,0) -- (2.5,2.0);
-  \node[below] at (2.5,0) {\scriptsize $\inten^\star$};
-  \node at (1.2,1.0) {\scriptsize DGL};
-  \node at (3.9,1.2) {\scriptsize Gsplit};
-  \node[below] at (2.4,-0.3) {\scriptsize (c) union: optimal bound};
-\end{tikzpicture}
-\caption{The overhead roofline, derived from the optimal time~\eqref{eq:time-opt}. Additional FLOPs
-per additional second against the shuffle savings $\inten=\Fdp/\Sgs$. (a)~DGL performs the additional FLOPs at no more than
-the compute peak: a horizontal line at $\Tflops$. (b)~Gsplit saves them by shuffling at $\BWnet$: a
-slanting line $\BWnet\ast \inten$. Under each line the strategy is achievable but running below
-peak; above it is unachievable. (c)~A layer may use either, so the achievable set is the union and its
-boundary $\max(\Tflops,\BWnet\ast \inten)$ is the optimal upper bound~\eqref{eq:roofline}; the two
-cross at the ridge $\inten^\star=\Tflops/\BWnet$~\eqref{eq:ridge}. Only the \emph{side of the ridge}
-is read: left of it DGL pays less overhead, right of it Gsplit does.}
-\label{fig:roofline}
-\end{figure}
-
 \paraq{Reading the roofline}
 Figure~\ref{fig:roofline} draws the lines. Panel~(a) is DGL: it performs its redundant FLOPs no
 faster than the compute peak, a horizontal line at $\Tflops$ whatever the savings. Panel~(b) is
 Gsplit: a shuffle of $\Sgs$ bytes at $\BWnet$ \emph{saves} the $\Fdp$ redundant FLOPs, so the FLOPs it
-saves per second grow with the savings, a slanting line through the origin. Under each line the
-strategy is achievable but running below peak; above it is unachievable. Panel~(c) combines them: a
+saves per second grow with the savings, a slanting line through the origin. Each line is an upper
+bound: the region under it is achievable but inefficient, the strategy running below peak, and the
+region above it is unachievable. Panel~(c) combines them: a
 layer may run either strategy, so the achievable set is the union of the two regions and its boundary
-$\max(\Tflops,\BWnet\ast \inten)$ is the optimal upper bound. Left of the ridge the compute roof
+$\max(\Tflops,\BWnet\ast \inten)$ is the optimal upper bound, drawn in two colours because its flat
+part comes from DGL and its slanting part from Gsplit. The dashed continuation of each line is where
+the other strategy does better: a point between the two lines is achievable by only one of them,
+a point under both by either. Left of the ridge the compute roof
 binds and DGL attains it; right of the ridge the interconnect branch binds and Gsplit attains it, and
 because a fixed shuffle stands in for ever more redundant compute as the savings grow, that branch
 is unbounded. The roofline is built from peak rates, so every measured point lies below it; the
@@ -239,6 +249,23 @@ The interconnect moves the ridge; the model, depth, and hidden size move the sav
 with depth, $\Fdp/\Sgs$ with hidden size). A hybrid with split point $k$ is DGL below $k$ and Gsplit
 above it; it wins when the rule changes sign across the layers of one model
 (Section~\ref{sec:cm-layers}).
+
+\begin{figure}[H]
+\centering
+\rooflinepanels{\inten}{FLOP/s}{\Tflops}{\BWnet\ast \inten}{DGL: FLOPs done}{Gsplit: FLOPs saved}
+\caption{The overhead roofline, derived from the optimal time~\eqref{eq:time-opt}. Additional FLOPs
+per additional second against the shuffle savings $\inten=\Fdp/\Sgs$. (a)~DGL performs the additional FLOPs at no more than
+the compute peak: a horizontal line at $\Tflops$. (b)~Gsplit saves them by shuffling at $\BWnet$: a
+slanting line $\BWnet\ast \inten$. Each solid line is that strategy's upper bound: the grey region
+under it is achievable but inefficient (the strategy runs below peak), and above it is unachievable.
+(c)~A layer may use either, so the achievable set is the union and its
+boundary $\max(\Tflops,\BWnet\ast \inten)$ is the optimal upper bound~\eqref{eq:roofline}: its flat
+part comes from DGL (blue) and its slanting part from Gsplit (red). The dashed continuations are the
+part of each line that the other strategy beats. The two
+cross at the ridge $\inten^\star=\Tflops/\BWnet$~\eqref{eq:ridge}. Only the \emph{side of the ridge}
+is read: left of it DGL pays less overhead, right of it Gsplit does.}
+\label{fig:roofline}
+\end{figure}
 
 % ---------------------------------------------------------------------------
 \subsection{Which two resources? A second roofline}
@@ -274,57 +301,21 @@ line) and a real Gsplit run saves them no faster than $\BWnet$ times the gather 
 line); the optimum takes the faster strategy, so the achievable set is the union of the two regions
 and its boundary is~\eqref{eq:floor-mem} (Figure~\ref{fig:roofline-mem}).
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
-% Same geometry as fig:roofline: roof height 2.0 (BW_DRAM), slant slope 0.8, ridge at 2.5.
-% (a) DGL: redundant gather bytes done, capped at BW_DRAM
-\begin{tikzpicture}[scale=0.72]
-  \draw[->] (0,0) -- (5.2,0) node[right]{\scriptsize $\intenm$};
-  \draw[->] (0,0) -- (0,4.2) node[above]{\scriptsize random byte/s};
-  \fill[black!8] (0,0) rectangle (4.6,2.0);
-  \draw[very thick] (0,2.0) -- (4.6,2.0);
-  \node[above] at (2.3,2.0) {\scriptsize $\BWdram$};
-  \node at (2.3,1.0) {\scriptsize achievable};
-  \node[below] at (2.4,-0.3) {\scriptsize (a) DGL: random bytes read};
-\end{tikzpicture}
-\hspace{3em}
-% (b) Gsplit: gather bytes saved per second, BW_net * savings_m
-\begin{tikzpicture}[scale=0.72]
-  \draw[->] (0,0) -- (5.2,0) node[right]{\scriptsize $\intenm$};
-  \draw[->] (0,0) -- (0,4.2) node[above]{\scriptsize random byte/s};
-  \fill[black!8] (0,0) -- (4.6,3.68) -- (4.6,0) -- cycle;
-  \draw[very thick] (0,0) -- (4.6,3.68);
-  \node[rotate=39] at (2.0,2.1) {\scriptsize $\BWnet\ast \intenm$};
-  \node at (3.5,0.9) {\scriptsize achievable};
-  \node[below] at (2.4,-0.3) {\scriptsize (b) Gsplit: gather saved};
-\end{tikzpicture}
-\par\medskip
-% (c) union = optimal upper bound
-% Panel (c) sits on its own row at a larger scale so the two line labels have room.
-\begin{tikzpicture}[scale=1.3]
-  \draw[->] (0,0) -- (5.2,0) node[right]{\scriptsize $\intenm$};
-  \draw[->] (0,0) -- (0,4.2) node[above]{\scriptsize random byte/s};
-  \fill[black!8] (0,0) -- (0,2.0) -- (2.5,2.0) -- (4.6,3.68) -- (4.6,0) -- cycle;
-  % labels ride the midpoint of their own segment (sloped), so they cannot cross a line or each other
-  \draw[very thick] (0,2.0) -- node[above]{\scriptsize $\BWdram$} (2.5,2.0)
-                    -- node[sloped,above]{\scriptsize $\BWnet\ast \intenm$} (4.6,3.68);
-  \draw[dashed] (2.5,0) -- (2.5,2.0);
-  \node[below] at (2.5,0) {\scriptsize $\intenm^\star$};
-  \node at (1.2,1.0) {\scriptsize DGL};
-  \node at (3.9,1.2) {\scriptsize Gsplit};
-  \node[below] at (2.4,-0.3) {\scriptsize (c) union: optimal bound};
-\end{tikzpicture}
+\rooflinepanels{\intenm}{random byte/s}{\BWdram}{\BWnet\ast \intenm}{DGL: random bytes read}{Gsplit: gather saved}
 \caption{The second roofline, on the HBM resource. Additional DRAM random bytes per additional
 second against the gather savings $\intenm=\Bdp/\Sgs$. (a)~DGL reads its redundant gather bytes at
 no more than the random-access HBM bandwidth: a horizontal line at $\BWdram$. (b)~Gsplit saves those
 bytes by shuffling: a slanting line $\BWnet\ast \intenm$. (c)~The union is bounded by
-$\max(\BWdram,\BWnet\ast \intenm)$~\eqref{eq:floor-mem}, crossing at the ridge
+$\max(\BWdram,\BWnet\ast \intenm)$~\eqref{eq:floor-mem}, flat part from DGL (blue) and slanting part
+from Gsplit (red), crossing at the ridge
 $\intenm^\star=\BWdram/\BWnet$~\eqref{eq:ridge-mem}. Same derivation as Figure~\ref{fig:roofline} with
 HBM in place of compute.}
 \label{fig:roofline-mem}
 \end{figure}
 
-\assume{The gather and the dense work of a layer overlap}, so DGL's overhead is the larger of the two
+\assume{We assume that the gather and the dense work of a layer overlap}, so DGL's overhead is the larger of the two
 redundant costs, so DGL wins only when it is below the shuffle on \emph{both} rooflines; Gsplit wins
 as soon as it is cheaper on \emph{either}. In almost every setting the dense branch binds, so the
 compute roofline~\eqref{eq:roofline} decides; the one place the gather binds is the outermost layer of
@@ -339,8 +330,8 @@ resources is what makes the single-roofline rule precise.
 One sampling pass replays the loaders of DGL, Gsplit (with and without a data-parallel prefix), and
 the pipeline, without features or training. For each layer it records the destination rows $n$,
 source rows $n_{\mathit{src}}$, edges $e$, and shuffled rows $m$ on every GPU, plus the distinct
-destination rows pooled across the GPUs. \assume{Per mini-batch, the per-GPU maxima of these counts
-stand for the busiest GPU, which sets the step time, and strategies are compared per useful row.}
+destination rows pooled across the GPUs. \assume{We assume that, per mini-batch, the per-GPU maxima of these counts
+stand for the busiest GPU, which sets the step time, and we compare strategies per useful row.}
 The forward dense FLOPs of a layer follow from these counts and the per-model constants
 (Table~\ref{tab:cm-constants}). For a layer with input row width $d$ ($h$ for a hidden layer, the
 feature width for the layer that reads input features) and output width $h$,
@@ -360,8 +351,8 @@ $\beta_n=2$ is non-zero and its FLOPs scale with $n$. GAT transforms every sourc
 scale with $n_{\mathit{src}}$ and $e$. Evaluating~\eqref{eq:dense-cost} on Gsplit's counts gives the
 useful FLOPs $\flopsU$. The gather bytes are $\bytesG=\kappa\ast e\ast s_g$, with $\kappa$ the rows
 gathered per edge and $s_g$ the bytes of a gathered row (the input row for SAGE, the transformed row
-$z$ for GAT), and the shuffle bytes are $\Sgs=m\ast s$, with $s$ the bytes of an input row. \assume{Modelled time
-is a training step, forward plus backward: compute counts $3\times$ the forward FLOPs ($2\times$ for
+$z$ for GAT), and the shuffle bytes are $\Sgs=m\ast s$, with $s$ the bytes of an input row. \assume{We model the time
+of a training step, forward plus backward, and assume that compute counts $3\times$ the forward FLOPs ($2\times$ for
 the input layer) and the shuffle $2\times$ the forward bytes, rows out and gradients back.} The
 redundancy $\redund$ is the ratio
 of rows a strategy pays for to rows the mini-batch needs: DGL's per-GPU frontiers overlap, so it
@@ -369,8 +360,8 @@ recomputes rows; Gsplit's partitions are disjoint, so its $\redund$ is only the 
 busiest GPU above the mean. The derivation's redundancy
 fractions are then $\rhoF=\rhoB=\redund$ for DGL. Gsplit and the hybrids use a global
 mini-batch of $1024$ seeds split across $4$ GPUs by partition; DGL gives each GPU $256$. The three
-rates $\Tflops$, $\BWdram$, $\BWnet$ come from microbenchmarks (Table~\ref{tab:cm-microbench}),
-\assume{one fixed rate per resource and hidden size, used for every layer}.
+rates $\Tflops$, $\BWdram$, $\BWnet$ come from microbenchmarks (Table~\ref{tab:cm-microbench});
+\assume{we assume one fixed rate per resource and hidden size, used for every layer}.
 For GAT the shuffle moves narrow rows of the transformed features $z$, whose small-message
 all-to-all runs below the measured peak bandwidth; we scale GAT's modelled shuffle time by a single
 calibration constant to absorb this, fixed once on the sweep (Section~\ref{sec:results}).
@@ -447,8 +438,8 @@ seeds) run data-parallel; layers $k{+}1,\dots,L$ run split.}
 \end{algorithm}
 
 \paraq{Where does the pipeline fit?}
-The pipeline is the same roofline with one change. \assume{Its two micro-batches are assumed
-identical and to overlap perfectly.} Write the full compute and shuffle times of a layer as
+The pipeline is the same roofline with one change. \assume{We assume that its two micro-batches are
+identical and overlap perfectly.} Write the full compute and shuffle times of a layer as
 \begin{equation}
   \mathit{time}^{\mathit{cmp}} = \frac{(1+\redund)\ast \flopsU}{\Tflops},\qquad
   \mathit{time}^{\mathit{net}} = \frac{\Sgs}{\BWnet},
