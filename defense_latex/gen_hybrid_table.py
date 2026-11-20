@@ -210,8 +210,8 @@ def write_graph_tex(graph, rows, path):
          r"\begin{table}[t]", r"\centering",
          (r"\caption{\textbf{__GRAPH__ --- Gsplit hybrids.} Per-epoch time (s), "
           r"\emph{training-only} (fwd+bwd) in parentheses. \textbf{best DP}: fastest "
-          r"\texttt{split} with $k$ leading data-parallel layers ($k{=}1..L{-}1$); "
-          r"\textbf{pipeline}: pure \texttt{gsplit\_pipepar} pipeline ($k{=}0$, no "
+          r"data-parallel hybrid over the split points $k{=}1..L{-}1$; "
+          r"\textbf{pipeline}: pure pipeline hybrid ($k{=}0$, no "
           r"redundant layers); the winning DP $k$ is shown. $\Delta$ is the fastest hybrid's improvement over baseline Gsplit "
           r"(\textbf{positive $=$ hybrid faster}), per-epoch $(\text{training})$.}"
           ).replace("__GRAPH__", graph),
@@ -272,12 +272,11 @@ def write_graph_tex(graph, rows, path):
     L += [r"\end{tabular}", r"}"]
 
     # observations note
+    # Emitted as LaTeX COMMENTS (not printed): kept in the .tex for the author, out of the PDF.
     obs = OBSERVATIONS.get(graph)
     if obs:
-        L += [r"\par\vspace{2pt}\footnotesize\textit{Preliminary observations (to verify):}",
-              r"\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}"]
-        L += [f"  \\item {o}" for o in obs]
-        L += [r"\end{itemize}"]
+        L += [r"% Preliminary observations (to verify) -- not printed:"]
+        L += [f"%   - {o}" for o in obs]
     L += [r"\end{table}"]
 
     with open(path, "w") as f:

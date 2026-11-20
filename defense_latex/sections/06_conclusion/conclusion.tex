@@ -1,30 +1,44 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-\paraq{What problem did this chapter start from?}
-Gsplit's gain over data parallelism is not uniform. Depth and hidden size change both the cost of
-its shuffles and the computation it saves, so the same system is faster or slower than DGL
-depending on the model, the graph, and the interconnect (Section~\ref{sec:limitations}).
-
-\paraq{What did we add to Gsplit?}
-We added two hybrids. The data-parallel hybrid runs the first $k$ layers data-parallel and the
-rest split, and it improves on Gsplit in $37$ of $40$ configurations; the pipeline hybrid overlaps
-one micro-batch's shuffle with another's compute, and our implementation does not improve on
-Gsplit. The hybrids turn one system into a family indexed by the split point $k$, and the best $k$
-changes with the configuration (Section~\ref{sec:hybrids}).
-
-\paraq{How do we choose among the strategies?}
-We built a model. The floorline prices each strategy's overhead per layer, redundant computation
-for data parallelism and the shuffle for Gsplit, against two measured resources, and its ridge is
-the decision boundary between them. Scanning the layers from the farthest towards the seeds gives the
-split point. Its inputs are one sampling pass and three measured rates
-(Section~\ref{sec:roofline}).
-
-\paraq{Is the model correct?}
-We validated it against the measured sweep. The floorline's pick is the measured winner or one
-layer from it in $32$ of $40$ settings, including every PCIe setting; the misses are on NVLink,
-where it picks too few data-parallel layers (Section~\ref{sec:results}).
-
 \paraq{What does the chapter establish?}
-No single parallelisation strategy is the fastest across models, graphs, and interconnects, and the
-strategy can be chosen from a model of overhead instead of a sweep on the target machine.
+Gsplit's gain over data parallelism is not uniform: depth and hidden size change both the cost of
+its shuffles and the computation it saves, so the faster system depends on the model, the graph,
+and the interconnect. We added two hybrids that trade some redundancy against the shuffle, and
+showed that a data-parallel hybrid with a well-chosen split point improves on Gsplit, while the
+pipeline hybrid does not. To extend our understanding of these systems to diverse models, graphs,
+and interconnects, we built a new mathematical model, the \textbf{overhead roofline}. Unlike the
+classical roofline, which bounds one kernel by its own two resources, ours compares strategies by
+the overhead each pays per layer, redundant computation for data parallelism and the shuffle for
+Gsplit. It explains the non-uniform gain: the interconnect sets the ridge, the model and the graph
+set the savings, and the side of the ridge on which a layer falls decides the strategy. Against
+the measured sweep, the roofline's pick is the measured winner or close to it.
+
+% --- CUT 2026-11-19 (kept for reference, not printed): the five-paragraph version with data points.
+% \paraq{What problem did this chapter start from?}
+% Gsplit's gain over data parallelism is not uniform. Depth and hidden size change both the cost of
+% its shuffles and the computation it saves, so the same system is faster or slower than DGL
+% depending on the model, the graph, and the interconnect (Section~\ref{sec:limitations}).
+%
+% \paraq{What did we add to Gsplit?}
+% We added two hybrids. The data-parallel hybrid runs the first $k$ layers data-parallel and the
+% rest split, and it improves on Gsplit in $37$ of $40$ configurations; the pipeline hybrid overlaps
+% one micro-batch's shuffle with another's compute, and our implementation does not improve on
+% Gsplit. The hybrids turn one system into a family indexed by the split point $k$, and the best $k$
+% changes with the configuration (Section~\ref{sec:hybrids}).
+%
+% \paraq{How do we choose among the strategies?}
+% We built a model. The roofline prices each strategy's overhead per layer, redundant computation
+% for data parallelism and the shuffle for Gsplit, against two measured resources, and its ridge is
+% the decision boundary between them. Scanning the layers from the farthest towards the seeds gives the
+% split point. Its inputs are one sampling pass and three measured rates
+% (Section~\ref{sec:roofline}).
+%
+% \paraq{Is the model correct?}
+% We validated it against the measured sweep. The roofline's pick is the measured winner or one
+% layer from it in $32$ of $40$ settings, including every PCIe setting; the misses are on NVLink,
+% where it picks too few data-parallel layers (Section~\ref{sec:results}).
+%
+% \paraq{What does the chapter establish?}
+% No single parallelisation strategy is the fastest across models, graphs, and interconnects, and the
+% strategy can be chosen from a model of overhead instead of a sweep on the target machine.

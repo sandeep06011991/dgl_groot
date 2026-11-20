@@ -33,7 +33,10 @@ COUNTS_GLOB = os.path.join(HERE, "results", "roofline", "counts", "*.csv")
 LEGACY_PIPE_CUTOFF = "2026-11-04 09:20:34.862848"
 LABEL = {"dgl": "DGL", "split": "split", "pipeline": "pipe"}
 
-# GAT calibration: its shuffle moves narrow z-rows whose small-message all-to-all runs below the
+# GAT calibration. Reason (author, 2026-11-19): GAT layers have an additional reshape -- the hidden
+# rows are reshaped into attention heads -- which the model does not count; this constant accounts
+# for it. It is applied to the modelled shuffle time (T_net) below.
+# Earlier wording of the reason, kept for reference: its shuffle moves narrow z-rows whose small-message all-to-all runs below the
 # measured peak bandwidth, so we scale GAT's modelled shuffle time. Calibrated on this sweep; set to
 # 1.0 to recover the uncalibrated baseline (results/roofline/agreement_cn1_baseline.csv).
 GAT_NET_SCALE = 2.0
