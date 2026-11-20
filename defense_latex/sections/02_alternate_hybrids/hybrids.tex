@@ -2,20 +2,22 @@
 \label{sec:hybrids}
 
 \paraq{What does this section propose?}
-Section~\ref{sec:limitations} showed that neither full split parallelism (Gsplit) nor data
-parallelism (DGL) is faster across the measured space. Both strategies sit at the ends of a
-spectrum: Gsplit computes each node once, on its owning GPU, but pays an all-to-all
+We observe that neither full split parallelism (Gsplit) nor data
+parallelism (DGL) is faster across the measured space. Both strategies sit at opposite ends of a
+redundancy trade-off spectrum: Gsplit has zero redundant computation, computing each node once on its
+owning GPU, but pays an all-to-all
 \textbf{shuffle} at every layer; data parallelism never shuffles, but every GPU recomputes the
-overlapping parts of its neighbourhood. In this section, we introduce two hybrids that keep Gsplit's
-partition-aware shuffle where it pays off and avoid or hide it where it does not: a
-\emph{data-parallel hybrid}, which removes shuffles (Section~\ref{sec:hybrid-dp}), and a
-\emph{pipeline hybrid}, which overlaps them with computation (Section~\ref{sec:hybrid-pipeline}).
-We then measure both against Gsplit (Section~\ref{sec:hybrid-empirical}).
+overlapping parts of its neighbourhood.
+We propose two hybrids that explore this space of redundancy trade-offs by introducing \emph{some}
+redundancy: a \emph{data-parallel hybrid} (Section~\ref{sec:hybrid-dp}) and a
+\emph{pipeline hybrid} (Section~\ref{sec:hybrid-pipeline}).
 
 \subsection{Hybrid Data Parallelism}
 \label{sec:hybrid-dp}
 
 \paraq{How does the data-parallel hybrid remove shuffles?}
+The key insight is that Gsplit has zero redundancy across all layers, and pays the cost of a shuffle at
+every layer.
 We divide the model's layers at a \textbf{split point} $k$. Layers $0,\ldots,k{-}1$, counted
 from the seed nodes, run as \textbf{data parallelism}: each GPU samples and computes the
 neighbourhood of its own seed shard on replicated features, with no cross-GPU shuffle. Layers
@@ -97,11 +99,11 @@ replace or hide.
 \paraq{Which factors set the cost of a shuffle?}
 The cost of a shuffle is roughly the feature volume moved divided by the interconnect bandwidth.
 The \textbf{hidden size} sets the volume of each shuffle, the \textbf{depth} sets the number of
-shuffles, and the \textbf{interconnect} sets the bandwidth. Disabling NCCL peer-to-peer transfers
-to emulate PCIe lowers the effective bandwidth and raises the cost of every shuffle, so removing
-or hiding shuffles should help more on PCIe than on NVLink. Since the same factors also change
-the computation that the hybrids replicate or overlap, the best scheme and split point can differ
-across models, graphs, and machines.
+shuffles, and the \textbf{interconnect} sets the bandwidth. A lower bandwidth raises the cost of
+every shuffle, so removing or hiding shuffles should help more on PCIe than on NVLink. However, the
+gain also depends on the cost of computation, which depends on both the model and the graph.
+Since the same factors also change the computation that the hybrids replicate or overlap, the best
+scheme and split point can differ across models, graphs, and machines.
 
 \paraq{What configuration problem do the hybrids introduce?}
 The hybrids enlarge the configuration space. Each model now requires a choice of strategy---a
@@ -109,15 +111,14 @@ data-parallel hybrid with split point $k\in\{0,\ldots,L\}$, or the pipeline---an
 best choice depends jointly on the graph, the model, its depth and hidden size, and the
 interconnect.
 
-\subsection{Empirical Hybrid Sweep}
+\subsection{Exhaustive Hybrid Sweep}
 \label{sec:hybrid-empirical}
 
 \paraq{How do we measure the hybrids?}
-We measure every hybrid configuration on the same grid as Section~\ref{sec:limitations}, with the
-setup of the chapter introduction, and report per-epoch and training-only times as there. For each
-configuration we run the data-parallel hybrid at every interior split point
-$k\in\{1,\ldots,L{-}1\}$ and the pipeline hybrid (two micro-batches of $512$ seeds each), and we
-compare the fastest data-parallel variant and the pipeline against baseline Gsplit ($k{=}0$).
+We measure every hybrid configuration on the grid and setup of Section~\ref{sec:limitations}. For
+each configuration we run the data-parallel hybrid at every interior split point
+$k\in\{1,\ldots,L{-}1\}$ and the pipeline hybrid, and we compare the fastest data-parallel variant
+and the pipeline against baseline Gsplit ($k{=}0$).
 % Detail: pipeline variants with k>0 mix the pipeline with the data-parallel hybrid, so they
 % are not measured; the pipeline column isolates the effect of overlap alone.
 % Detail: k = L (pure data parallelism) is not run as a Gsplit variant; DGL in
@@ -153,31 +154,16 @@ baseline Gsplit.
 \FloatBarrier
 
 \paraq{What do the tables show?}
-\textbf{Observations.} Across the $40$ configurations, the fastest hybrid is faster than baseline
-Gsplit in $37$, with a per-epoch $\Delta$ ranging from $-6\%$ to $+39\%$. The three exceptions
-are GAT on NVLink: $L{=}2$ on both graphs and $L{=}4$ on products.
-\begin{itemize}\itemsep1pt
-  \item \emph{Strategy.} The data-parallel hybrid is the fastest hybrid in all $40$
-        configurations. The pure pipeline is slower than baseline Gsplit in all $40$, by $4.6\%$
-        (papers100M SAGE, $L{=}3$, $h{=}4096$, NVLink) to $70\%$ (papers100M GAT, $L{=}2$,
-        PCIe); within each graph and model, its gap is smallest at $L{=}3$, $h{=}4096$ on NVLink.
-  \item \emph{Split point.} The fastest data-parallel variant uses the largest interior split
-        point, $k{=}L{-}1$, in $37$ of the $40$ configurations.
-  \item \emph{Interconnect.} The gain is larger on emulated PCIe than on NVLink in all $20$ paired
-        configurations, but a hybrid still wins in $17$ of the $20$ NVLink configurations.
-  \item \emph{Depth and hidden size.} Increasing $h$ from $256$ to $4096$ raises $\Delta$ in $7$
-        of the $8$ hidden-size ladders; increasing $L$ from $2$ to $4$ raises it in $7$ of the $8$
-        depth ladders.
-  \item \emph{Model.} SAGE gains more than GAT in $19$ of the $20$ paired configurations, the
-        opposite of the model trend in Gsplit's gain over DGL (Section~\ref{sec:limitations}).
-  \item \emph{Memory.} Every configuration of both hybrids completed; none ran out of memory.
-\end{itemize}
+The data-parallel hybrid improves on baseline Gsplit in $37$ of the $40$
+configurations, by up to $39\%$ per epoch; in the other three, all GAT on NVLink, it is at most
+$6\%$ slower. The split point $k$ that achieves this is a choice: the fastest variant uses
+$k{=}L{-}1$ in $37$ configurations and a smaller $k$ in the remaining three. The pure pipeline is
+slower than baseline Gsplit in all $40$ configurations, by $4.6\%$ to $70\%$.
 
 \paraq{What does this section conclude?}
-\textbf{Conclusion.} The hybrids improve on Gsplit in $37$ of $40$ configurations, but the best
-split point and the size of the gain vary across configurations, and the pure pipeline does not
-improve on Gsplit in any of them. Choosing a configuration therefore requires searching over the
-strategy, the split point $k$, and the hardware. In this section, we performed that search by brute
-force, measuring every variant on real multi-GPU hardware, which is too expensive to repeat
-for every new model, graph, or machine. Section~\ref{sec:roofline} replaces this sweep with a
-roofline that explains and ranks the strategies from one sampling pass.
+\textbf{Conclusion.} There exists a space of configurations in which the hybrid approach
+substantially improves on Gsplit, provided the split point $k$ is chosen well, while the pure
+pipeline fails to give substantial gains. Choosing $k$ by brute force, as we did here by measuring
+every variant on real multi-GPU hardware, is too expensive to repeat for every new model, graph,
+or machine. Section~\ref{sec:roofline} not only explains this behaviour with a roofline, but also
+proposes an algorithm that finds the split point (Algorithm~\ref{alg:split-point}).

@@ -53,7 +53,7 @@ OBSERVATIONS = {
         r"(exception: GAT NVLink $L{=}2$, $-4.6\%$); the largest interior $k$ ($k{=}L{-}1$) is "
         r"its fastest variant in 18 of 20. Largest gains on \textbf{PCIe + deep/wide} "
         r"(SAGE PCIe $L{=}4$: $+33.8\%$; $L{=}3,h{=}1024$: $+29.7\%$).",
-        r"\textbf{Pure pipeline} (two half-size micro-batches) is slower than baseline Gsplit "
+        r"\textbf{Pure pipeline} is slower than baseline Gsplit "
         r"in all 20 cells ($-69.9\%$ to $-4.6\%$); closest at $L{=}3,h{=}4096$ on NVLink.",
     ],
     "products": [
@@ -213,11 +213,8 @@ def write_graph_tex(graph, rows, path):
           r"\texttt{split} with $k$ leading data-parallel layers ($k{=}1..L{-}1$); "
           r"\textbf{pipeline}: pure \texttt{gsplit\_pipepar} pipeline ($k{=}0$, no "
           r"redundant layers); the winning DP $k$ is shown. $\Delta$ is the fastest hybrid's improvement over baseline Gsplit "
-          r"(\textbf{positive $=$ hybrid faster}), per-epoch $(\text{training})$. "
-          r"\texttt{OOM} $=$ every variant in that column ran out of memory (kept in "
-          r"place). Pipeline: two micro-batches of half the batch each. "
-          r"$0\%$ cache, 3 epochs, random features; PCIe emulated via "
-          r"\texttt{NCCL\_P2P\_DISABLE=1}.}").replace("__GRAPH__", graph),
+          r"(\textbf{positive $=$ hybrid faster}), per-epoch $(\text{training})$.}"
+          ).replace("__GRAPH__", graph),
          r"\label{tab:hybrid-" + graph.lower() + "}",
          r"\setlength{\tabcolsep}{4pt}",
          r"\resizebox{\textwidth}{!}{%",
