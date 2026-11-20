@@ -302,18 +302,18 @@ compute roofline~\eqref{eq:roofline} decides; the one place the gather binds is 
 resources is what makes the single-roofline rule precise.
 
 % ---------------------------------------------------------------------------
-\subsection{Estimating the counts}
+\subsection{Estimating per-layer FLOPs and reads}
 \label{sec:cm-estimate}
 
 \paraq{How are $\flopsU$, $\rhoF$, $\rhoB$, and $\Sgs$ obtained?}
 One sampling pass replays the loaders of DGL, Gsplit (with and without a data-parallel prefix), and
-the pipeline, without features or training. For each layer it records the destination rows $n$,
-source rows $n_{\mathit{src}}$, edges $e$, and shuffled rows $m$ on every GPU, plus the distinct
-destination rows pooled across the GPUs. \assume{We assume that, per mini-batch, the per-GPU maxima of these counts
-stand for the busiest GPU, which sets the step time, and we compare strategies per useful row.}
-The forward dense FLOPs of a layer follow from these counts and the per-model constants
-(Table~\ref{tab:cm-constants}). For a layer with input row width $d$ ($h$ for a hidden layer, the
-feature width for the layer that reads input features) and output width $h$,
+the pipeline, without features or training. For each layer it records, on every GPU, the destination
+rows $n$, source rows $n_{\mathit{src}}$, edges $e$, and shuffled rows $m$. \assume{We assume that the
+per-GPU maxima of these counts stand for the busiest GPU, which sets the step time.}
+
+\paraq{How do the counts become work?}
+The forward dense FLOPs of a layer follow from the counts and the per-model constants
+(Table~\ref{tab:cm-constants}). For a layer with input row width $d$ and output width $h$,
 \begin{equation}
   \mathit{flops}(n, n_{\mathit{src}}, e) =
   2\,\Big[\underbrace{(\beta_e\, e + \beta_n\, n + \beta_s\, n_{\mathit{src}})\, d\, h}_{\text{matrix--vector products}}
@@ -322,28 +322,60 @@ feature width for the layer that reads input features) and output width $h$,
 \end{equation}
 where each $\beta$ counts the matrix--vector products and each $\gamma$ the vector--vector products
 the model performs per edge, per destination row, and per source row, and the factor $2$ counts a
-multiply and an add. The constants are where the two models differ. SAGE applies two weight matrices
-to every destination row, one to the row itself and one to its aggregated neighbours, so only
-$\beta_n=2$ is non-zero and its FLOPs scale with $n$. GAT transforms every source row once
-($\beta_s=1$), takes one attention dot product per source row and one per destination row
-($\gamma_s=\gamma_n=1$), and forms the attention-weighted sum over edges ($\gamma_e=1$), so its FLOPs
-scale with $n_{\mathit{src}}$ and $e$. Evaluating~\eqref{eq:dense-cost} on Gsplit's counts gives the
-useful FLOPs $\flopsU$. The gather bytes are $\bytesG=\kappa\ast e\ast s_g$, with $\kappa$ the rows
-gathered per edge and $s_g$ the bytes of a gathered row (the input row for SAGE, the transformed row
-$z$ for GAT), and the shuffle bytes are $\Sgs=m\ast s$, with $s$ the bytes of an input row. \assume{We model the time
-of a training step, forward plus backward, and assume that compute counts $3\times$ the forward FLOPs ($2\times$ for
-the input layer) and the shuffle $2\times$ the forward bytes, rows out and gradients back.} The
-redundancy $\redund$ is the ratio
-of rows a strategy pays for to rows the mini-batch needs: DGL's per-GPU frontiers overlap, so it
-recomputes rows; Gsplit's partitions are disjoint, so its $\redund$ is only the load imbalance of the
-busiest GPU above the mean. The derivation's redundancy
-fractions are then $\rhoF=\rhoB=\redund$ for DGL. Gsplit and the hybrids use a global
-mini-batch of $1024$ seeds split across $4$ GPUs by partition; DGL gives each GPU $256$. The three
-rates $\Tflops$, $\BWdram$, $\BWnet$ come from microbenchmarks (Table~\ref{tab:cm-microbench});
-\assume{we assume one fixed rate per resource and hidden size, used for every layer}.
-For GAT the shuffle moves narrow rows of the transformed features $z$, whose small-message
-all-to-all runs below the measured peak bandwidth; we scale GAT's modelled shuffle time by a single
-calibration constant to absorb this, fixed once on the sweep (Section~\ref{sec:results}).
+multiply and an add. SAGE's FLOPs scale with $n$; GAT's scale with $n_{\mathit{src}}$ and $e$.
+Evaluating~\eqref{eq:dense-cost} on Gsplit's counts gives the useful FLOPs $\flopsU$. The gather
+bytes $\bytesG$ scale with the edges $e$, and the shuffle bytes $\Sgs$ with the shuffled rows $m$.
+The redundancy $\redund$ is the ratio of rows a strategy pays for to rows the mini-batch needs, and
+the derivation's redundancy fractions are $\rhoF=\rhoB=\redund$ for DGL. \assume{We model the time
+of a training step, forward plus backward, and assume that compute counts $3\times$ the forward FLOPs
+($2\times$ for the input layer) and the shuffle $2\times$ the forward bytes, rows out and gradients
+back.}
+
+\paraq{Where do the rates come from?}
+The three rates $\Tflops$, $\BWdram$, $\BWnet$ come from microbenchmarks
+(Table~\ref{tab:cm-microbench}); \assume{we assume one fixed rate per resource and hidden size,
+used for every layer}.
+
+% --- CUT 2026-11-19 (kept for reference, not printed): the detailed single-paragraph version of
+% this subsection. The GAT calibration constant now lives in a footnote of Section~\ref{sec:results}.
+% One sampling pass replays the loaders of DGL, Gsplit (with and without a data-parallel prefix), and
+% the pipeline, without features or training. For each layer it records the destination rows $n$,
+% source rows $n_{\mathit{src}}$, edges $e$, and shuffled rows $m$ on every GPU, plus the distinct
+% destination rows pooled across the GPUs. \assume{We assume that, per mini-batch, the per-GPU maxima of these counts
+% stand for the busiest GPU, which sets the step time, and we compare strategies per useful row.}
+% The forward dense FLOPs of a layer follow from these counts and the per-model constants
+% (Table~\ref{tab:cm-constants}). For a layer with input row width $d$ ($h$ for a hidden layer, the
+% feature width for the layer that reads input features) and output width $h$,
+% \begin{equation}
+%   \mathit{flops}(n, n_{\mathit{src}}, e) =
+%   2\,\Big[\underbrace{(\beta_e\, e + \beta_n\, n + \beta_s\, n_{\mathit{src}})\, d\, h}_{\text{matrix--vector products}}
+%         +\underbrace{(\gamma_e\, e + \gamma_n\, n + \gamma_s\, n_{\mathit{src}})\, h}_{\text{vector--vector products}}\Big] ,
+%   \label{eq:dense-cost-OLD}
+% \end{equation}
+% where each $\beta$ counts the matrix--vector products and each $\gamma$ the vector--vector products
+% the model performs per edge, per destination row, and per source row, and the factor $2$ counts a
+% multiply and an add. The constants are where the two models differ. SAGE applies two weight matrices
+% to every destination row, one to the row itself and one to its aggregated neighbours, so only
+% $\beta_n=2$ is non-zero and its FLOPs scale with $n$. GAT transforms every source row once
+% ($\beta_s=1$), takes one attention dot product per source row and one per destination row
+% ($\gamma_s=\gamma_n=1$), and forms the attention-weighted sum over edges ($\gamma_e=1$), so its FLOPs
+% scale with $n_{\mathit{src}}$ and $e$. Evaluating~\eqref{eq:dense-cost} on Gsplit's counts gives the
+% useful FLOPs $\flopsU$. The gather bytes are $\bytesG=\kappa\ast e\ast s_g$, with $\kappa$ the rows
+% gathered per edge and $s_g$ the bytes of a gathered row (the input row for SAGE, the transformed row
+% $z$ for GAT), and the shuffle bytes are $\Sgs=m\ast s$, with $s$ the bytes of an input row. \assume{We model the time
+% of a training step, forward plus backward, and assume that compute counts $3\times$ the forward FLOPs ($2\times$ for
+% the input layer) and the shuffle $2\times$ the forward bytes, rows out and gradients back.} The
+% redundancy $\redund$ is the ratio
+% of rows a strategy pays for to rows the mini-batch needs: DGL's per-GPU frontiers overlap, so it
+% recomputes rows; Gsplit's partitions are disjoint, so its $\redund$ is only the load imbalance of the
+% busiest GPU above the mean. The derivation's redundancy
+% fractions are then $\rhoF=\rhoB=\redund$ for DGL. Gsplit and the hybrids use a global
+% mini-batch of $1024$ seeds split across $4$ GPUs by partition; DGL gives each GPU $256$. The three
+% rates $\Tflops$, $\BWdram$, $\BWnet$ come from microbenchmarks (Table~\ref{tab:cm-microbench});
+% \assume{we assume one fixed rate per resource and hidden size, used for every layer}.
+% For GAT the shuffle moves narrow rows of the transformed features $z$, whose small-message
+% all-to-all runs below the measured peak bandwidth; we scale GAT's modelled shuffle time by a single
+% calibration constant to absorb this, fixed once on the sweep (Section~\ref{sec:results}).
 
 \begin{table}[h]
 \centering
@@ -436,11 +468,5 @@ collapses to its redundant compute alone; the comparison then turns on $\redund_
 we make the choice at the bottom (largest) layer, as above.
 
 \paraq{What does this section conclude?}
-The overhead roofline is a new model, derived from the minimum of the strategies' total times rather
-than taken from the classic roofline: a two-resource bound on the best achievable overhead across
-alternative strategies, a flat compute ceiling and a rising interconnect branch crossing at a ridge
-that is a decision boundary between strategies. The useful work is the same for every strategy, so only the overhead and the side
-of the ridge matter; real runs sit below the roof and are not predicted. Built from
-one sampling pass and three measured rates, the rule picks a strategy per layer, a split point across
-layers, and the pipeline-versus-Gsplit choice at the bottom layer. Section~\ref{sec:res-table}
-reports how often the pick matches the measured winner.
+Built from one sampling pass and three measured rates, the rule picks a strategy per layer, a split
+point across layers, and the pipeline-versus-Gsplit choice at the bottom layer.

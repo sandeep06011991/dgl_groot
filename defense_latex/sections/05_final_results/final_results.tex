@@ -49,7 +49,7 @@ the pick (D~=~DGL, G~=~Gsplit, h$k$~=~hybrid with split point $k$). Dark green~=
 light green~=~one layer from the measured winner (in parentheses); red~=~two or more layers away. Two single-axis
 ablations per model crossing at the default $(L{=}3,\,h{=}1024)$: a hidden sweep at $L{=}3$, then a
 depth sweep at $h{=}1024$. Four A100 GPUs, global mini-batch $1024$, forward plus backward time.
-GAT shuffle time is scaled by the calibration constant of Section~\ref{sec:cm-estimate}.}
+GAT shuffle time is scaled by a constant (see text).}
 \label{tab:final-grid}
 \input{tables/roofline_grid}
 \end{table}
@@ -60,8 +60,13 @@ and in each of them the floorline picks fewer data-parallel layers than the meas
 it picks Gsplit or $k{=}1$ where a hybrid with a larger $k$, or DGL, measures fastest. The
 light-green cells are mostly DGL picked where the hybrid $k{=}L{-}1$ wins.
 Most red cells are GAT: its shuffle moves narrow rows of the transformed features, whose
-small-message all-to-all runs below peak bandwidth, and the single calibration constant of
-Section~\ref{sec:cm-estimate} absorbs only the average of that inefficiency.
+small-message all-to-all runs below peak bandwidth. We scale GAT's modelled shuffle time by a single
+constant\footnote{For GAT we multiply the shuffle time $\Sgs/\BWnet$ of~\eqref{eq:time-add} by
+$c{=}2$, which halves the effective interconnect bandwidth and moves the
+ridge~\eqref{eq:ridge} to $c\ast\Tflops/\BWnet$. The constant is fitted once on this sweep and is
+not part of the model of Section~\ref{sec:roofline}; SAGE uses $c{=}1$. The uncalibrated picks are
+kept in \texttt{results/roofline/agreement\_cn1\_baseline.csv}.}, which absorbs only the average of
+that inefficiency.
 
 \paraq{What is outside this check?}
 Two things. First, the pipeline: the floorline credits it with the perfect overlap it can reach in
