@@ -34,6 +34,16 @@
 % \expdiag{...}  marks where a figure/diagram is planned.
 \newcommand{\expdiag}[1]{\emph{[Expected diagram: #1]}}
 
+% --- Advisor review macros ---
+% \advisor{...}   advisor's comment, in red.
+% \response{...}  our reply / revised text, in blue.
+% Once the advisor signs off, comment out \showreviewtrue:
+% \advisor{} then prints nothing and \response{} prints as regular black text.
+\newif\ifshowreview
+\showreviewtrue
+\newcommand{\advisor}[1]{\ifshowreview{\color{red}#1}\fi\ignorespaces}
+\newcommand{\response}[1]{\ifshowreview{\color{blue}#1}\else#1\fi}
+
 \title{Extending Gsplit: Partition-Aware Distributed GNN Training\\[4pt]
        \large Dissertation --- Hybrid Parallelism Chapter}
 \author{Sandeep Polisetty}
@@ -75,11 +85,16 @@ this chapter uses a single node with $4{\times}$\textbf{A100-SXM4-80GB} GPUs
 connected by NVLink. We emulate a PCIe-class interconnect on the same node by disabling NCCL
 peer-to-peer transfers, which routes the same shuffles over the slower path without changing the
 hardware.
+\advisor{[Hui, p.3, on ``emulate a PCIe-class interconnect'': Need to remind readers why we don't want to use the nvlink? why do we emulate the PCI e class interconnect? is this because the approach only benefits when the interconnet is slow? should the interconnect speed be a variable in the analytical model as well?]}
+\response{We evaluate on both NVLink- and PCIe-class interconnects because both are deployed in practice and NVLink is not always available:
+NVLink systems are more expensive and less widely available.
+Interconnect bandwidth is also an explicit variable in our analytical model (Section~\ref{sec:roofline}), so measuring at two bandwidths tests the model across it.}
 % Detail: NVLink topology is NV12 (all pairs); the switch is NCCL_P2P_DISABLE=1.
 We use DGL as the data-parallel baseline; it samples on a replicated graph and gathers features over UVA from host-pinned memory.
 We disable the feature cache in both systems to isolate the cost of splitting.
 This choice is conservative for Gsplit: its cache achieves a higher local hit rate than a distributed GPU cache (Quiver)
 and a higher overall hit rate than a replicated cache (DGL).
+\advisor{[Hui, p.3, on ``conservative for Gsplit'': To make the chapter self-contained a little, can you remind the readers where are the gains of GSplit coming from? sounds like it comes from two sources: 1) the distributed feature cache; 2) a better graph split? if so, then this chapter is only characterizing the effects of graph split?]}
 We therefore report \emph{epoch time (FP + BP)}: the per-epoch time without caching and, in parentheses,
 the time spent in the forward and backward passes.
 % Detail (already stated above): Gsplit runs at k=0; neither system uses a feature cache.

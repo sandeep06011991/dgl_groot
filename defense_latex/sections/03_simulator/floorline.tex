@@ -126,6 +126,7 @@ savings}, the redundant FLOPs of DGL that Gsplit saves per byte it shuffles:
   \inten = \frac{\rhoF\ast \flopsU}{\Sgs} .
   \label{eq:savings}
 \end{equation}
+\advisor{[Hui, p.10, on ``A roofline plots a rate against a ratio of the two resources. The ratio here is the shuffle savings'': I kinda follow the prior derivation is to provide a analytical model of the execution time for data parallel and for the split parallelism. But I am completely lost afterwards starting from here. Why ``savings'' here? What is the goal of the derivation after having the $\mathit{time}^{\mathit{add}}_{\mathit{opt}}$?]}
 The rate is the redundant FLOPs handled per additional second, performed by DGL or saved by Gsplit.
 We obtain it from the optimal additional time~\eqref{eq:floor-overheads} in two steps. Taking the
 reciprocal turns the minimum over times into a maximum over rates, and multiplying both sides by
@@ -251,6 +252,7 @@ beats.}
 % ---------------------------------------------------------------------------
 \subsection{Which two resources? A second roofline}
 \label{sec:cm-second}
+\advisor{[Hui, p.11, on ``1.3.2 Which two resources? A second roofline'': Why do we have section 1.3.2? do we want to solve some limitations of the prior model? but shall we list the issues with the section 1.3.1?]}
 
 \paraq{Why is there more than one roofline?}
 The construction compares the shuffle against \emph{redundant work}, but redundant work can bind on

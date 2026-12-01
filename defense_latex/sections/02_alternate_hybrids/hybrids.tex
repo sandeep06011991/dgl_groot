@@ -26,6 +26,7 @@ layer (Figure~\ref{fig:data-split}): at layer $k$ each GPU still computes its ow
 receives that layer's inputs from their owning GPUs, and from layer $k{+}1$ on every node is
 computed by its owner.
 Setting $k{=}0$ recovers full split (Gsplit), and $k{=}L$ recovers pure data parallelism.
+\advisor{[Hui, p.6, on ``split point $k$. Layers $0,\ldots,k{-}1$'': What if the layers 0 to k-1 use split while the k and k+ uses the data parallel? is this also a valid option in the search space? may comment in the writeup.]}
 % Detail: in the code k is num_redundant_layers (config.num_redundant_layer -> model num_dp and
 % sampler SetNumDP); DDP already all-reduces parameter gradients, so the DP prefix needs no new
 % reduction. Correctness verified by micro-tests MT1/MT2 (plans/01_dp_plus_split.md).
@@ -151,6 +152,7 @@ baseline Gsplit.
 \FloatBarrier
 \input{tables/hybrid_papers100M}
 \input{tables/hybrid_products}
+\advisor{[Hui, p.8, on ``Delta column cell, e.g. $+1.8\%$ (+1\%) DP'': This is hard to read. what does the numbers mean here? may consider split into multiple columns.]}
 \FloatBarrier
 
 \paraq{What do the tables show?}
@@ -159,6 +161,7 @@ configurations, by up to $39\%$ per epoch; in the other three, all GAT on NVLink
 $6\%$ slower. The split point $k$ that achieves this is a choice: the fastest variant uses
 $k{=}L{-}1$ in $37$ configurations and a smaller $k$ in the remaining three. The pure pipeline is
 slower than baseline Gsplit in all $40$ configurations, by $4.6\%$ to $70\%$.
+\advisor{[Hui, p.9, on ``The pure pipeline is slower'': Do we know why the pipeline is slower? if the shuffle is overlapped with the compute, then in the worst, it would be on par with the Gsplit right?]}
 
 \paraq{What does this section conclude?}
 \textbf{Conclusion.} There exists a space of configurations in which the hybrid approach

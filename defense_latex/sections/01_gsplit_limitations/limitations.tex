@@ -1,11 +1,14 @@
 \section{Gsplit Weaknesses}
 \label{sec:limitations}
+\advisor{[Hui, p.3, on ``Gsplit Weaknesses (section title)'': Before mentioning the GSplit weaknesses, it is better to have a paragraph or so to describe GSplit (to make this chapter relatively self-contained)]}
 
 \paraq{What does this section evaluate, and how?}
 In this section, we evaluate how Gsplit's performance relative to the data-parallel baseline changes as we
 vary the interconnect, the graph, the GNN model, and the model's width and depth.
+\advisor{[Hui, p.3, on ``vary the interconnect'': SO it does look like we are modeling the interconnect as well. Then why in the intro section before section 1.1, we mentions ``emulate the pcie speed''?]}
 We run \textbf{Gsplit} at \(k{=}0\) (full split parallelism; see Section~\ref{sec:hybrids}) against
 \textbf{DGL}, our data-parallel implementation, under our proposed experimental setup.
+\advisor{[Hui, p.4, on ``$k{=}0$ (full split parallelism; see Section 1.2)'': Let's not do the reference of symbols defined in later sections. This is not helpful to readers to understand the content.]}
 For each configuration we report the \emph{epoch time (FP + BP)}: the per-epoch time and, in
 parentheses, the time spent in the forward and backward passes. Since Gsplit's shuffles occur within
 the forward and backward passes, FP + BP captures its full communication cost.
@@ -36,6 +39,7 @@ and the depth sets the number of shuffles per iteration.
 \paraq{Results: what do the tables report?}
 \textbf{Results.} Tables~\ref{tab:sec1-products} and~\ref{tab:sec1-papers} report the epoch time
 (FP + BP) of DGL and Gsplit for every configuration.
+\advisor{[Hui, p.4, on ``Results.'': The result looks more negative than I remembered for GSplit vs DGL. If we were able to make GSPlit publishing, it means the results in the paper are mostly positive right? What changed to make the results in Table 1.1 and 2.2 so negative? Worthwhile to explain here.]}
 
 % ---------------------------------------------------------------------------------------------
 % REPRODUCTION PIPELINE (for review; not printed)
@@ -101,9 +105,12 @@ and the depth sets the number of shuffles per iteration.
 % with \begin{table}[t] in gen_sec1_tables.py.
 \input{tables/sec1_products}
 \input{tables/sec1_papers100M}
+\advisor{[Hui, p.4, on ``Table 1.1 caption title'': The title of this table looks llm-heavy. It hinders understanding. Need some re-work.]}
+\advisor{[Hui, p.4, on ``the compute that survives a perfect feature cache (Table 1.1 caption)'': Do not understand what does this sentence mean? survives a perfect feature cache? what is a perfect feature cache?]}
 
 \paraq{What do the tables show?}
 \textbf{Observations.} Gsplit's performance relative to data parallelism is \emph{non-uniform}.
+\advisor{[Hui, p.4, on ``non-uniform'': inconsistent? or ``non-uniform''. It looks like the performance gain is inconsistent -- most times it is slower while occasionally it is faster.]}
 We measure it as $\Delta$, Gsplit's improvement in epoch time over data parallelism (positive when
 Gsplit is faster). Across the $40$ distinct configurations, Gsplit ranges from $73\%$ slower to
 $30\%$ faster ($\Delta$ from $-73\%$ to $+30\%$); it is faster in $13$ configurations and slower in $27$.
