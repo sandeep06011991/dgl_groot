@@ -58,9 +58,22 @@
 \paraq{What has been established before this chapter, and what problem remains?}
 In the preceding chapters we built \textbf{Gsplit}, a partition-aware distributed
 GNN training system, and showed that it trains correctly and outperforms the state of the art
-across a range of settings. In Gsplit, each GPU owns a METIS partition weighted by sampling
-frequency; sampling, feature loading, and the model forward/backward exchange only
-boundary data across GPUs via NCCL. This chapter builds on an observation from our earlier ablation studies:
+across a range of settings.
+% Previous wording (kept for reference; replaced by the fuller description below, moved here from Section 1.1):
+%   In Gsplit, each GPU owns a METIS partition weighted by sampling frequency; sampling, feature
+%   loading, and the model forward/backward exchange only boundary data across GPUs via NCCL.
+
+\response{\textbf{Background: }In data parallelism, each GPU samples its own minibatch neighbourhood and independently
+computes the hidden representations of its nodes. Minibatches on different GPUs share many
+vertices, so the GPUs load the same features and compute the same vertices more than once.
+Gsplit removes this redundancy with \emph{split parallelism}: it partitions the graph so that each
+GPU owns a set of vertices (a METIS partition weighted by sampling frequency), and it splits the
+sampled computation graph of every minibatch by owner. Each GPU loads features and computes only
+for the vertices it owns. Before every layer, GPUs exchange the activations of vertices whose
+neighbours sit on another GPU, using an all-to-all \emph{shuffle} in the forward pass and its
+reverse in the backward pass.}
+
+This chapter builds on an observation from our earlier ablation studies:
 \emph{Gsplit's gain is inconsistent across settings}---as the model grows, the gain increases in some settings and decreases in others.
 
 \paraq{Which settings make Gsplit's gain inconsistent, and why?}
@@ -91,12 +104,17 @@ We use DGL as the data-parallel baseline; it samples on a replicated graph and g
 % Superseded by the response below (kept for reference):
 % We disable the feature cache in both systems to isolate the cost of splitting.
 \response{Gsplit's advantages come from two sources: its partition-aware feature cache reduces feature-loading time, and
-work-splitting reduces redundant computation.
+split parallelism reduces redundant computation.
 Its overhead, however, appears only in training, as the
 cross-GPU shuffles in the forward and backward passes.
 Enabling the cache would only improve Gsplit's performance, so we disable it in both systems to examine the overhead in isolation.}
-We therefore report \emph{epoch time (FP + BP)}: the per-epoch time without caching (including sampling and feature loading) and, in parentheses,
-the time spent in the forward and backward passes.
+% Previous wording (kept for reference):
+%   We therefore report \emph{epoch time (FP + BP)}: the per-epoch time without caching (including
+%   sampling and feature loading) and, in parentheses, the time spent in the forward and backward passes.
+% Moved to Section 1.1, next to the tables (kept for reference):
+%   We therefore report \emph{performance} as two numbers: the \emph{epoch time}, which includes
+%   sampling and feature loading, and, in parentheses, the \emph{training time}, the time spent in the
+%   forward and backward passes.
 % Detail (already stated above): Gsplit runs at k=0; neither system uses a feature cache.
 We train SAGE and GAT models with a neighbour fanout of \textbf{15} per layer and a
 global batch size of \textbf{1024} (divided across the four GPUs).

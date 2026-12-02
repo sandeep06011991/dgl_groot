@@ -1,17 +1,35 @@
 \section{Gsplit Weaknesses}
 \label{sec:limitations}
-\advisor{[Hui, p.3, on ``Gsplit Weaknesses (section title)'': Before mentioning the GSplit weaknesses, it is better to have a paragraph or so to describe GSplit (to make this chapter relatively self-contained)]}
+% Moved to the chapter introduction (main.tex) in response to the comment above; draft kept for reference:
+%   \paraq{How does Gsplit train a GNN, and where do its gains and costs come from?}
+%   In data parallelism, each GPU samples its own minibatch neighbourhood and independently computes
+%   the hidden representations of these nodes. Minibatches on different GPUs share many vertices, so
+%   the GPUs load the same features and compute the same vertices more than once. Gsplit removes this
+%   redundancy with split parallelism: it partitions the graph so that each GPU owns a set of
+%   vertices, and it splits the sampled computation graph of every minibatch by owner. Each GPU loads
+%   features and computes only for the vertices it owns. Before every layer, GPUs exchange the
+%   activations of vertices whose neighbours sit on another GPU, using an all-to-all shuffle in the
+%   forward pass and its reverse in the backward pass. Gsplit's gains therefore come from two
+%   sources: (i) split computation, which removes redundant sampling and computation across GPUs;
+%   and (ii) a partitioned feature cache, in which each GPU caches only the features it owns, so the
+%   GPUs together hold more distinct features than a replicated cache. Its cost is the shuffles.
+%   This section isolates the first source and its cost: we disable the feature cache, so every
+%   difference we measure comes from splitting the computation.
+%   [Author note: "Think this comment was motivated by earlier comment, do we really need this?"]
 
 \paraq{What does this section evaluate, and how?}
 In this section, we evaluate how Gsplit's performance relative to the data-parallel baseline changes as we
 vary the interconnect, the graph, the GNN model, and the model's width and depth.
-\advisor{[Hui, p.3, on ``vary the interconnect'': SO it does look like we are modeling the interconnect as well. Then why in the intro section before section 1.1, we mentions ``emulate the pcie speed''?]}
-We run \textbf{Gsplit} at \(k{=}0\) (full split parallelism; see Section~\ref{sec:hybrids}) against
-\textbf{DGL}, our data-parallel implementation, under our proposed experimental setup.
-\advisor{[Hui, p.4, on ``$k{=}0$ (full split parallelism; see Section 1.2)'': Let's not do the reference of symbols defined in later sections. This is not helpful to readers to understand the content.]}
-For each configuration we report the \emph{epoch time (FP + BP)}: the per-epoch time and, in
-parentheses, the time spent in the forward and backward passes. Since Gsplit's shuffles occur within
-the forward and backward passes, FP + BP captures its full communication cost.
+We run \textbf{Gsplit} against
+\textbf{DGL}, our data-parallel implementation, under the experimental setup above.
+% Previous wording (kept for reference):
+%   For each configuration we report the \emph{epoch time (FP + BP)}: the per-epoch time and, in
+%   parentheses, the time spent in the forward and backward passes. Since Gsplit's shuffles occur
+%   within the forward and backward passes, FP + BP captures its full communication cost.
+\response{For each configuration we report \emph{performance} as two numbers: the \emph{epoch time},
+which includes sampling and feature loading, and, in parentheses, the \emph{training time}, the
+time spent in the forward and backward passes. Since Gsplit's shuffles occur within the forward and
+backward passes, the training time captures their full cost.}
 % Author notes (resolved 2026-11-19, kept for reference):
 %   - "think can be combined with paragraph below" -> merged the three opening paragraphs into this one.
 %   - "DGL is just the implementation, the technique is data parallelism" -> claims say "data
@@ -37,9 +55,10 @@ These two factors govern Gsplit's communication: the hidden size sets the volume
 and the depth sets the number of shuffles per iteration.
 
 \paraq{Results: what do the tables report?}
-\textbf{Results.} Tables~\ref{tab:sec1-products} and~\ref{tab:sec1-papers} report the epoch time
-(FP + BP) of DGL and Gsplit for every configuration.
-\advisor{[Hui, p.4, on ``Results.'': The result looks more negative than I remembered for GSplit vs DGL. If we were able to make GSPlit publishing, it means the results in the paper are mostly positive right? What changed to make the results in Table 1.1 and 2.2 so negative? Worthwhile to explain here.]}
+\textbf{Results.} Tables~\ref{tab:sec1-products} and~\ref{tab:sec1-papers} report the
+\response{performance} of DGL and Gsplit over a sweep of configurations.
+\response{\textbf{Note:} Gsplit's performance appears worse than in our published results because
+we disable feature caching to deliberately highlight its overheads.}
 
 % ---------------------------------------------------------------------------------------------
 % REPRODUCTION PIPELINE (for review; not printed)
@@ -105,20 +124,20 @@ and the depth sets the number of shuffles per iteration.
 % with \begin{table}[t] in gen_sec1_tables.py.
 \input{tables/sec1_products}
 \input{tables/sec1_papers100M}
-\advisor{[Hui, p.4, on ``Table 1.1 caption title'': The title of this table looks llm-heavy. It hinders understanding. Need some re-work.]}
-\advisor{[Hui, p.4, on ``the compute that survives a perfect feature cache (Table 1.1 caption)'': Do not understand what does this sentence mean? survives a perfect feature cache? what is a perfect feature cache?]}
 
 \paraq{What do the tables show?}
-\textbf{Observations.} Gsplit's performance relative to data parallelism is \emph{non-uniform}.
-\advisor{[Hui, p.4, on ``non-uniform'': inconsistent? or ``non-uniform''. It looks like the performance gain is inconsistent -- most times it is slower while occasionally it is faster.]}
+% Previous wording (kept for reference):
+%   \textbf{Observations.} Gsplit's performance relative to data parallelism is \emph{non-uniform}.
+\response{\textbf{Observations.} Gsplit's performance relative to data parallelism is
+\emph{inconsistent}: it is faster in some configurations and slower in others.}
 We measure it as $\Delta$, Gsplit's improvement in epoch time over data parallelism (positive when
 Gsplit is faster). Across the $40$ distinct configurations, Gsplit ranges from $73\%$ slower to
 $30\%$ faster ($\Delta$ from $-73\%$ to $+30\%$); it is faster in $13$ configurations and slower in $27$.
 % Detail: 40 = 2 graphs x 2 models x 2 interconnects x 5 points per model (shared default counted once).
 Each factor shifts Gsplit's relative performance in a dominant direction, but none does so
-uniformly, and none guarantees that Gsplit outperforms data parallelism.
+consistently, and none guarantees that Gsplit outperforms data parallelism.
 \begin{itemize}\itemsep1pt
-  \item \emph{Interconnect.} Moving from emulated PCIe to NVLink improves Gsplit's relative
+  \item \emph{Interconnect.} Moving from PCIe to NVLink improves Gsplit's relative
         performance in $17$ of the $20$ paired configurations, while DGL's own times are nearly
         unchanged. Even so, Gsplit remains slower than DGL in $12$ of the $20$ NVLink configurations.
         % Detail: the three exceptions (NVLink lowers Delta) are shallow or narrow configurations,
@@ -158,7 +177,7 @@ uniformly, and none guarantees that Gsplit outperforms data parallelism.
 % strategies within a single model, which Section~\ref{sec:hybrids} explores.
 
 \paraq{What does this section conclude?}
-\textbf{Conclusion.} \emph{No trend in Gsplit's performance relative to data parallelism is uniform.}
+\textbf{Conclusion.} \emph{No trend in Gsplit's performance relative to data parallelism is consistent.}
 Each factor (interconnect, depth, hidden size, model, and graph) shifts it in a dominant direction,
 but every one has exceptions, and none guarantees that Gsplit outperforms data parallelism:
 Gsplit ranges from $73\%$ slower to $30\%$ faster ($\Delta$ from $-73\%$ to $+30\%$), and it goes
