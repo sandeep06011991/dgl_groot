@@ -88,7 +88,7 @@ def all_settings_grid(d, idx):
 # The Section 1 / Section 2 grid: two single-axis ablations crossing at the default
 # (L=3, h=1024) -- a hidden sweep at L=3, then a depth sweep at h=1024 (as gen_sec1_tables.py).
 SEC2_ICS = ["pcie_emu", "nvlink"]
-SEC2_NET = {"pcie_emu": "PCIe (emul.)", "nvlink": "NVLink"}
+SEC2_NET = {"pcie_emu": "PCIe", "nvlink": "NVLink"}
 HIDDEN_SWEEP = [(3, 256), (3, 1024), (3, 4096)]   # (L, h)
 DEPTH_SWEEP = [(2, 1024), (3, 1024), (4, 1024)]
 

@@ -45,7 +45,7 @@
 
 \paraq{What is this section for?}
 Sections~\ref{sec:limitations} and~\ref{sec:hybrids} showed that Gsplit's gain over data-parallel
-training is not uniform: the same model is faster or slower than DGL depending on its depth and
+training is inconsistent: the same model is faster or slower than DGL depending on its depth and
 hidden size, the graph, and the interconnect. This section builds a model that explains that
 behaviour. We model each strategy mathematically, in terms of the work it performs and the
 machine's measured rates, and use the model the way a roofline is used: to identify the regions in
@@ -74,6 +74,11 @@ We derive a roofline-inspired model built on \emph{overhead}. The non-redundant 
 mini-batch is what Gsplit computes, since it computes each row exactly once; anything beyond it is
 overhead: redundant computation for data parallelism, the shuffle for Gsplit. The model prices
 these overheads against each other and identifies the regions in which each strategy gains.
+\response{It extends the classical roofline in two ways, which are contributions of this work.
+First, it compares two \emph{strategies} that spend different resources, redundant compute against
+communication, through a single ratio derived from their overheads, the \emph{shuffle savings}.
+Second, it prices redundancy on two independent resources, dense compute and random memory
+reads, and decides with whichever binds.}
 
 % ---------------------------------------------------------------------------
 \subsection{Roofline Derivation}
@@ -120,13 +125,26 @@ What is left after removing the useful term is the optimal additional time:
    = \min\!\left(\frac{\rhoF\ast \flopsU}{\Tflops},\ \frac{\Sgs}{\BWnet}\right) .
   \label{eq:floor-overheads}
 \end{equation}
-A roofline plots a rate against a ratio of the two resources. The ratio here is the \emph{shuffle
-savings}, the redundant FLOPs of DGL that Gsplit saves per byte it shuffles:
+% Previous wording (kept for reference; savings was defined before it was derived, advisor #13):
+%   A roofline plots a rate against a ratio of the two resources. The ratio here is the \emph{shuffle
+%   savings}, the redundant FLOPs of DGL that Gsplit saves per byte it shuffles: [eq:savings]
+\response{Our goal is one quantity per layer that decides which strategy is cheaper. DGL wins
+exactly when its additional time is the smaller one, and dividing both sides by the shuffled bytes
+separates what depends on the model and the graph from what depends on the machine:
 \begin{equation}
-  \inten = \frac{\rhoF\ast \flopsU}{\Sgs} .
+  \tdp < \tgs
+  \iff \frac{\rhoF\ast \flopsU}{\Tflops} < \frac{\Sgs}{\BWnet}
+  \iff \frac{\rhoF\ast \flopsU}{\Sgs} < \frac{\Tflops}{\BWnet} .
+  \label{eq:rule-direct}
+\end{equation}
+The left side is the redundant FLOPs of DGL that Gsplit avoids per byte it shuffles. We call it
+the \emph{shuffle savings},
+\begin{equation}
+  \inten = \frac{\rhoF\ast \flopsU}{\Sgs} ,
   \label{eq:savings}
 \end{equation}
-\advisor{[Hui, p.10, on ``A roofline plots a rate against a ratio of the two resources. The ratio here is the shuffle savings'': I kinda follow the prior derivation is to provide a analytical model of the execution time for data parallel and for the split parallelism. But I am completely lost afterwards starting from here. Why ``savings'' here? What is the goal of the derivation after having the $\mathit{time}^{\mathit{add}}_{\mathit{opt}}$?]}
+and the right side, which depends only on the machine, is the ridge. The rest of this subsection
+draws this rule as a roofline.}
 The rate is the redundant FLOPs handled per additional second, performed by DGL or saved by Gsplit.
 We obtain it from the optimal additional time~\eqref{eq:floor-overheads} in two steps. Taking the
 reciprocal turns the minimum over times into a maximum over rates, and multiplying both sides by
@@ -250,9 +268,12 @@ beats.}
 \end{figure}
 
 % ---------------------------------------------------------------------------
+\response{This model prices redundancy only as dense compute. Redundant work also reads neighbour
+rows from GPU memory, a second, independent cost, which can dominate in layers with little dense
+work. Section~\ref{sec:cm-second} adds this resource.}
+
 \subsection{Which two resources? A second roofline}
 \label{sec:cm-second}
-\advisor{[Hui, p.11, on ``1.3.2 Which two resources? A second roofline'': Why do we have section 1.3.2? do we want to solve some limitations of the prior model? but shall we list the issues with the section 1.3.1?]}
 
 \paraq{Why is there more than one roofline?}
 The construction compares the shuffle against \emph{redundant work}, but redundant work can bind on
