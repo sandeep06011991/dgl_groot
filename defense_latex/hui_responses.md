@@ -17,9 +17,9 @@ Status: **answered** · **draft** (rough answer, to revisit) · **open** (not st
 | 7 | Table title LLM-heavy | answered (minor) |
 | 8 | "Survives a perfect feature cache" | answered (minor) |
 | 9 | Non-uniform vs inconsistent | answered |
-| 10 | Split first, then data parallel | open |
-| 11 | Hybrid table hard to read | open |
-| 12 | Why the pipeline is slower | open |
+| 10 | Split first, then data parallel | answered |
+| 11 | Hybrid table hard to read | answered |
+| 12 | Why the pipeline is slower | answered |
 | 13 | Lost after time_opt^add | open |
 | 14 | Why Section 1.3.2 | open |
 | 15 | "Its own two resources" | open |
@@ -121,16 +121,31 @@ the 40 configurations and slower in 27.
 
 ## 1.2 Hybrids (hybrids.tex)
 
-### 10. Split first, then data parallel? — open
+### 10. Split first, then data parallel? — answered
 > What if the layers 0 to k-1 use split while the k and k+ uses the data parallel? is this also a
 > valid option in the search space? may comment in the writeup.
 
-### 11. Hybrid table hard to read — open
+Yes, it is a valid execution order, and I now explain in the text why we expect it to be worse.
+Suppose split parallelism is the better choice at some layer, i.e. its shuffle costs less than the
+redundant computation data parallelism would add there. For the layers below it, redundant
+computation grows faster than communication, because of neighbour sampling, so split remains the
+better choice and its gains only increase.
+
+### 11. Hybrid table hard to read — answered
 > This is hard to read. what does the numbers mean here? may consider split into multiple columns.
 
-### 12. Why is the pipeline slower? — open
+Agreed. The main quantity of interest is Delta, which shows that the hybrid does improve on Gsplit
+and that the choice of split point k matters. I have replaced the two tables with a single table
+that shows only Delta and its k, with the interconnects as columns, which reduces the noise.
+
+### 12. Why is the pipeline slower? — answered
 > Do we know why the pipeline is slower? if the shuffle is overlapped with the compute, then in the
 > worst, it would be on par with the Gsplit right?
+
+That would hold only if the pipeline split computation and communication cleanly in half and
+overlapped them. In practice it does not: hub vertices appear in both micro-batches, so some work
+and communication is duplicated, and synchronizing gradients across the pipeline adds a fixed
+overhead that the savings from overlap could not exceed.
 
 ---
 
