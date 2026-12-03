@@ -2,19 +2,27 @@
 \label{sec:conclusion}
 
 \paraq{What does the chapter establish?}
-Gsplit's gain over data parallelism is not uniform: depth and hidden size change both the cost of
-its shuffles and the computation it saves, so the faster system depends on the model, the graph,
-and the interconnect. We added two hybrids that trade some redundancy against the shuffle, and
-showed that a data-parallel hybrid with a well-chosen split point improves on Gsplit, while the
-pipeline hybrid does not. To extend our understanding of these systems to diverse models, graphs,
-and interconnects, we built a new mathematical model, the \textbf{overhead roofline}. Unlike the
-classical roofline, which bounds one kernel by its own two resources, ours compares strategies by
-the overhead each pays per layer, redundant computation for data parallelism and the shuffle for
-Gsplit. It explains the non-uniform gain: the interconnect sets the ridge, the model and the graph
-set the savings, and the side of the ridge on which a layer falls decides the strategy. Against
-the measured sweep, the roofline's pick is the measured winner or close to it.
-\advisor{[Hui, p.15, on ``its own two resources'': What do you mean by ``its own two resources''? memory and the compute?]}
-\advisor{[Hui, p.15, on ``ours compares strategies ... the measured winner or close to it'': This is very llm-generated ish. Can you rephrase?]}
+% Previous wording (kept for reference; rewritten after advisor review #15/#16):
+%   Gsplit's gain over data parallelism is inconsistent: depth and hidden size change both the cost of
+%   its shuffles and the computation it saves, so the faster system depends on the model, the graph,
+%   and the interconnect. We added two hybrids that trade some redundancy against the shuffle, and
+%   showed that a data-parallel hybrid with a well-chosen split point improves on Gsplit, while the
+%   pipeline hybrid does not. To extend our understanding of these systems to diverse models, graphs,
+%   and interconnects, we built a new mathematical model, the \textbf{overhead roofline}. Unlike the
+%   classical roofline, which bounds one kernel by its own two resources, ours compares strategies by
+%   the overhead each pays per layer, redundant computation for data parallelism and the shuffle for
+%   Gsplit. It explains the inconsistent gain: the interconnect sets the ridge, the model and the graph
+%   set the savings, and the side of the ridge on which a layer falls decides the strategy. Against
+%   the measured sweep, the roofline's pick is the measured winner or close to it.
+\response{Gsplit's gain over data parallelism is inconsistent: it depends on the model, the graph, and
+the interconnect. We therefore extended the search space beyond pure split and data parallelism
+with two hybrids. The data-parallel hybrid, with a well-chosen split point, improves on Gsplit in
+$37$ of $40$ configurations; the pipeline hybrid does not. To choose a strategy without measuring
+every one, we designed a novel roofline-inspired model, the overhead roofline. It breaks a GNN
+layer's computation into a few variables, its dense compute, random memory reads, and shuffled
+bytes, and compares the overhead each strategy pays per layer. Because the machine enters only
+through three measured rates, the model extends to other GPU families and interconnects. Its
+choice matches or comes close to the measured best.}
 
 % --- CUT 2026-11-19 (kept for reference, not printed): the five-paragraph version with data points.
 % \paraq{What problem did this chapter start from?}

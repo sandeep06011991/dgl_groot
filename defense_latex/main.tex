@@ -40,7 +40,7 @@
 % Once the advisor signs off, comment out \showreviewtrue:
 % \advisor{} then prints nothing and \response{} prints as regular black text.
 \newif\ifshowreview
-\showreviewtrue
+% \showreviewtrue   % off 2026-12-02 for full walkthrough: \response prints black, \advisor hidden
 \newcommand{\advisor}[1]{\ifshowreview{\color{red}#1}\fi\ignorespaces}
 \newcommand{\response}[1]{\ifshowreview{\color{blue}#1}\else#1\fi}
 
@@ -95,7 +95,8 @@ together with an algorithm that uses it to choose the approach (Section~\ref{sec
 \paraq{On what hardware and workloads do we measure?}
 \textbf{Experimental Setup.} The preceding chapters used V100 GPUs, which are now deprecated;
 \response{this chapter uses a single node with $4{\times}$\textbf{A100-SXM4-80GB} GPUs and evaluates
-both NVLink and PCIe-class interconnects.}
+both NVLink and PCIe-class interconnects. A100 servers are deployed both with NVLink and without it,
+and the interconnect sets the cost of Gsplit's shuffle, so we evaluate both.}
 % Implementation detail (moved out of the text): PCIe is emulated on the same NVLink node by disabling
 % NCCL peer-to-peer transfers, which routes the same shuffles over the slower path without changing
 % the hardware.
@@ -134,6 +135,7 @@ We evaluate \textbf{products} and \textbf{papers100M}.
 \FloatBarrier  % flush hybrid tables (tab:hybrid-*) before the roofline section starts
 \input{sections/03_simulator/floorline}
 \input{sections/05_final_results/final_results}
+\input{sections/055_related_work/related}
 \input{sections/06_conclusion/conclusion}
 
 \bibliographystyle{plain}

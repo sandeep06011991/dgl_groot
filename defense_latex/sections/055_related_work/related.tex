@@ -1,0 +1,28 @@
+\section{Related Work}
+\label{sec:related}
+% Source dump and theme organization: defense_latex/reference_raw.md.
+
+\paraq{How does work since Gsplit relate to this chapter?}
+Since Gsplit~\cite{polisetty2025gsplit}, multi-GPU GNN training has continued to improve on the
+data-parallel design of DGL~\cite{wang2019dgl} along four lines.
+\textbf{Feature caching.} TAC~\cite{liang2026tac} improves the locality of cached features on
+billion-scale graphs. Caching is orthogonal to our hybrids, and with the large memory of current
+GPUs it matters less to the shuffle-versus-redundancy trade-off we study.
+\textbf{Pipelining.} Pipelines overlap communication with computation in full-graph inference
+(Deal~\cite{chen2025deal}), between sampling and computation (TAC), and between the phases of a
+layer inside a GCN accelerator~\cite{rowwise2026gcn}; it is rarely studied, as in our pipeline
+hybrid, for mini-batch training split across GPUs.
+\textbf{Redundancy.} Redundant work has been removed within one GPU, in the sparse kernels of
+FlashSparse~\cite{shi2025flashsparse} and the hypergraph FPGA accelerator RAHP~\cite{yu2024rahp};
+across the micro-batches of one machine (PDGNN~\cite{zhang2025pdgnn}); and in the communication
+of full-graph training, by link-aware sparse multiplication (CoLa~\cite{zhang2025cola}) or by
+compressing messages (AdaHuff-GNN~\cite{sun2026adahuff}).
+\textbf{Hybrid parallelism.} APT~\cite{ma2025apt} observes that no parallelization strategy wins
+consistently and selects one with cost models, but its models do not account for diverse
+interconnects. ScaleGNN~\cite{wei2026scalegnn} combines data parallelism with 3D parallel matrix
+multiplication in a 4D hybrid and is closest to our setting.
+Roofline analysis has guided GNN training before, but FastGL~\cite{zhu2024fastgl} uses the
+classical roofline of one kernel; to our knowledge, ours is the first roofline that compares
+parallelization strategies by the overhead each pays on the hardware. Overall, this work
+addresses the scalability of GNN training but does not relate the properties of the graph to
+the characteristics of the hardware, which is the relation our overhead roofline captures.

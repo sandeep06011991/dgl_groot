@@ -11,6 +11,17 @@ DGL is $k{=}L$. For each configuration we compare the roofline's pick (Section~\
 with the fastest measured strategy by forward plus backward time, the part of an epoch the roofline
 models. A pick \emph{agrees} with the measured winner when its split point is the winner's or one
 layer from it. Table~\ref{tab:final-grid} reports the pick for every configuration.
+
+\paraq{What does the model predict, and what does it not?}
+\response{The model is built to identify \emph{regions} of the decision space, not to predict
+running times. It assumes that work overlaps where a real run may serialize it, for example the
+gather and the dense work of a layer (Section~\ref{sec:roofline}), so its times are bounds rather
+than estimates, and the speedup or slowdown it implies for a strategy is not a prediction of the
+measured one. What the model does determine is, for a given model, graph, and interconnect, which
+region a configuration falls in: where DGL's data parallelism is cheaper, where Gsplit's split
+parallelism is cheaper, and, in between, the split point $k$ of the hybrid. We therefore score it
+on the strategy it picks, by distance in layers from the measured winner, and not on its predicted
+times.}
 % ---------------------------------------------------------------------------------------------
 % COUNTS (for review; not printed) -- from gen_roofline_grid.py's console summary, 2026-11-18.
 %   Section 2 grid, 40 distinct settings (the default L=3,h=1024 is printed twice in the table):

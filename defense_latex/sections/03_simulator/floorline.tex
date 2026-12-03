@@ -18,7 +18,7 @@
 % measured rates
 \providecommand{\Tflops}{\mathit{TFLOPS}}                       % peak dense compute (FLOP/s)
 \providecommand{\BWnet}{\mathit{BW}_{\mathit{net}}}             % interconnect / network bandwidth
-\providecommand{\BWdram}{\mathit{BW}_{\mathit{DRAM}}}           % random HBM gather bandwidth
+\providecommand{\BWhbm}{\mathit{BW}_{\mathit{HBM}}}           % random HBM gather bandwidth
 % work of a layer. Gsplit has no redundancy, so its work is the useful work.
 \providecommand{\flopsU}{\mathit{flops}_{\mathit{split}}}       % dense FLOPs Gsplit performs (= useful FLOPs)
 \providecommand{\flopsdp}{\mathit{flops}_{\mathit{dp}}}         % dense FLOPs data parallelism performs
@@ -49,7 +49,7 @@ training is inconsistent: the same model is faster or slower than DGL depending 
 hidden size, the graph, and the interconnect. This section builds a model that explains that
 behaviour. We model each strategy mathematically, in terms of the work it performs and the
 machine's measured rates, and use the model the way a roofline is used: to identify the regions in
-which a layer is limited by compute and those in which it is limited by the interconnect, and to
+which a layer is limited by compute or memory and those in which it is limited by the interconnect, and to
 plot each strategy's performance and relative gain.
 
 \paraq{Why can the classical roofline not be applied as it stands?}
@@ -79,6 +79,15 @@ First, it compares two \emph{strategies} that spend different resources, redunda
 communication, through a single ratio derived from their overheads, the \emph{shuffle savings}.
 Second, it prices redundancy on two independent resources, dense compute and random memory
 reads, and decides with whichever binds.}
+
+\paraq{Which resources does the model use, and why two rooflines?}
+\response{The model uses three resources. A GNN layer's computation uses two of them, dense
+computation and sparse, random memory access (the gather of neighbour rows); Gsplit's shuffle uses
+a third, interconnect bandwidth. Rather than combine all three in a single roofline, which is hard
+to reason about and to draw, we build one roofline for each layer resource against the
+interconnect: dense computation in Section~\ref{sec:cm-floor} and sparse memory access in
+Section~\ref{sec:cm-second}. Because data parallelism pays the larger of its two redundant costs,
+splitting pays off as soon as its savings on either resource exceed the cost of the shuffle.}
 
 % ---------------------------------------------------------------------------
 \subsection{Roofline Derivation}
@@ -268,11 +277,14 @@ beats.}
 \end{figure}
 
 % ---------------------------------------------------------------------------
-\response{This model prices redundancy only as dense compute. Redundant work also reads neighbour
-rows from GPU memory, a second, independent cost, which can dominate in layers with little dense
-work. Section~\ref{sec:cm-second} adds this resource.}
+\response{This model prices redundancy only as dense computation. A GNN layer has a second,
+independent component: sparse, random memory access, the gather of neighbour rows. Redundant work
+adds to both, and in layers with little dense computation the gather can dominate, so a second
+roofline is needed. Section~\ref{sec:cm-second} adds it.}
 
-\subsection{Which two resources? A second roofline}
+% Previous title (kept for reference; renamed after advisor review #14):
+%   \subsection{Which two resources? A second roofline}
+\subsection{Sparse Memory Access: A Second Roofline}
 \label{sec:cm-second}
 
 \paraq{Why is there more than one roofline?}
@@ -283,35 +295,35 @@ The savings can therefore come from either resource, and each must be compared a
 the shuffle. The derivation of Section~\ref{sec:cm-floor} runs unchanged on the HBM resource. Let
 $\bytesG$ be the useful neighbour-gather bytes of the layer and $\rhoB$ the fraction of extra
 gather bytes DGL reads for rows that other GPUs also gather, $\Bdp$ bytes in all; the gather is a random access, so it
-runs at $\BWdram$. Write $\intenm\equiv\Bdp/\Sgs$ for the \emph{gather savings}, redundant gather
+runs at $\BWhbm$. Write $\intenm\equiv\Bdp/\Sgs$ for the \emph{gather savings}, redundant gather
 bytes per shuffled byte. Start again from the two total times, let the useful term factor out of the
 minimum exactly as in~\eqref{eq:time-opt}, and read the optimal additional time as a rate -- now
-additional DRAM random bytes per additional second:
+additional HBM random bytes per additional second:
 \begin{align}
-  \mathit{time}_{\mathit{dp}} &= \frac{(1+\rhoB)\ast \bytesG}{\BWdram}
+  \mathit{time}_{\mathit{dp}} &= \frac{(1+\rhoB)\ast \bytesG}{\BWhbm}
   && \text{\small DGL} \notag\\
-  \mathit{time}_{\mathit{split}} &= \frac{\bytesG}{\BWdram} + \frac{\Sgs}{\BWnet}
+  \mathit{time}_{\mathit{split}} &= \frac{\bytesG}{\BWhbm} + \frac{\Sgs}{\BWnet}
   && \text{\small Gsplit} \notag\\
-  \mathit{time}^{\mathit{add}}_{\mathit{opt}} &= \min\!\Big(\frac{\Bdp}{\BWdram},\ \frac{\Sgs}{\BWnet}\Big)
+  \mathit{time}^{\mathit{add}}_{\mathit{opt}} &= \min\!\Big(\frac{\Bdp}{\BWhbm},\ \frac{\Sgs}{\BWnet}\Big)
   \notag\\
   \rate_{\mathit{m}}(\intenm) &= \frac{\Bdp}{\mathit{time}^{\mathit{add}}_{\mathit{opt}}}
-   = \max\!\big(\BWdram,\ \BWnet\ast \intenm\big)
+   = \max\!\big(\BWhbm,\ \BWnet\ast \intenm\big)
   \label{eq:floor-mem}\\
-  \intenm^\star &= \frac{\BWdram}{\BWnet}
+  \intenm^\star &= \frac{\BWhbm}{\BWnet}
   && \text{\small ridge}
   \label{eq:ridge-mem}
 \end{align}
-A real DGL run reads its redundant gather bytes no faster than $\BWdram$ (a horizontal
+A real DGL run reads its redundant gather bytes no faster than $\BWhbm$ (a horizontal
 line) and a real Gsplit run saves them no faster than $\BWnet$ times the gather savings (a slanting
 line); the optimum takes the faster strategy, so the achievable set is the union of the two regions
 and its boundary is~\eqref{eq:floor-mem} (Figure~\ref{fig:roofline-mem}).
 
 \begin{figure}[H]
 \centering
-\rooflinepanels{\intenm}{random byte/s}{\BWdram}{\BWnet\ast \intenm}{DGL: random bytes read}{Gsplit: gather saved}
+\rooflinepanels{\intenm}{random byte/s}{\BWhbm}{\BWnet\ast \intenm}{DGL: random bytes read}{Gsplit: gather saved}
 \caption{\textbf{The memory roofline.} Redundant gather bytes per additional second against the
 gather savings $\intenm$. Same construction as Figure~\ref{fig:roofline}, with HBM gather bandwidth
-in place of the compute peak: (a)~DGL gathers the redundant bytes at no more than $\BWdram$,
+in place of the compute peak: (a)~DGL gathers the redundant bytes at no more than $\BWhbm$,
 (b)~Gsplit saves them by shuffling, and (c)~the boundary of their union is the
 roofline~\eqref{eq:floor-mem}.}
 \label{fig:roofline-mem}
@@ -355,7 +367,7 @@ of a training step, forward plus backward, and assume that compute counts $3\tim
 back.}
 
 \paraq{Where do the rates come from?}
-The three rates $\Tflops$, $\BWdram$, $\BWnet$ come from microbenchmarks
+The three rates $\Tflops$, $\BWhbm$, $\BWnet$ come from microbenchmarks
 (Table~\ref{tab:cm-microbench}); \assume{we assume one fixed rate per resource and hidden size,
 used for every layer}.
 
@@ -394,7 +406,7 @@ used for every layer}.
 % busiest GPU above the mean. The derivation's redundancy
 % fractions are then $\rhoF=\rhoB=\redund$ for DGL. Gsplit and the hybrids use a global
 % mini-batch of $1024$ seeds split across $4$ GPUs by partition; DGL gives each GPU $256$. The three
-% rates $\Tflops$, $\BWdram$, $\BWnet$ come from microbenchmarks (Table~\ref{tab:cm-microbench});
+% rates $\Tflops$, $\BWhbm$, $\BWnet$ come from microbenchmarks (Table~\ref{tab:cm-microbench});
 % \assume{we assume one fixed rate per resource and hidden size, used for every layer}.
 % For GAT the shuffle moves narrow rows of the transformed features $z$, whose small-message
 % all-to-all runs below the measured peak bandwidth; we scale GAT's modelled shuffle time by a single
@@ -430,9 +442,9 @@ Rate & Microbenchmark & $h{=}256$ & $512$ & $1024$ & $2048$ & $4096$ \\
 \midrule
 $\Tflops$ (TFLOP/s) & layer GEMM on a sampled block
   & 15.0 & 18.7 & 19.0 & 19.1 & 19.1 \\
-$\BWdram$ (GB/s) & neighbour gather (CSR SpMM)
+$\BWhbm$ (GB/s) & neighbour gather (CSR SpMM)
   & 1206 & 1240 & 1259 & 1263 & 1281 \\
-$\BWnet$ (GB/s), PCIe-emu & NCCL all-to-all
+$\BWnet$ (GB/s), PCIe & NCCL all-to-all
   & 12.2 & 13.1 & 13.3 & 13.3 & 13.3 \\
 $\BWnet$ (GB/s), NVLink & NCCL all-to-all
   & 154 & 177 & 185 & 196 & 200 \\

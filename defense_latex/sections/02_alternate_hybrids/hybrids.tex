@@ -171,9 +171,16 @@ and the pipeline against baseline Gsplit ($k{=}0$).
 %   baseline Gsplit.
 %   \input{tables/hybrid_papers100M}
 %   \input{tables/hybrid_products}
-\response{\textbf{Results.} Table~\ref{tab:hybrid-delta} reports, for every configuration, $\Delta$,
-the epoch-time improvement of the best data-parallel hybrid over baseline Gsplit, together with the
-split point $k$ that achieves it.}
+% Previous wording (kept for reference; replaced 2026-12-02 after Marco review #2, which asked for
+% the DGL speedups next to the Gsplit ones):
+%   \response{\textbf{Results.} Table~\ref{tab:hybrid-delta} reports, for every configuration, $\Delta$,
+%   the epoch-time improvement of the best data-parallel hybrid over baseline Gsplit, together with the
+%   split point $k$ that achieves it.}
+\response{\textbf{Results.} Table~\ref{tab:hybrid-delta} reports, for every configuration, the
+epoch-time improvement of the best data-parallel hybrid over baseline Gsplit, together with the
+split point $k$ that achieves it, and its improvement over DGL. The Gsplit and DGL times are those of
+Tables~\ref{tab:sec1-products} and~\ref{tab:sec1-papers}, so the table compares the hybrid with
+both systems of the motivation.}
 
 \FloatBarrier
 \input{tables/hybrid_delta}

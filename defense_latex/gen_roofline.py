@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def demands(model, h):
-    """Return (F flops, S dram bytes, C pulled bytes) per dst node per layer."""
+    """Return (F flops, S HBM bytes, C pulled bytes) per dst node per layer."""
     if model == "SAGE":
         F = 12 * h * h                       # 2 GEMMs on dst rows x {fwd, dX, dW}
         S = (2 * F_OUT + 12) * h * B         # 2 h-wide edge passes + 6 GEMM row-passes
