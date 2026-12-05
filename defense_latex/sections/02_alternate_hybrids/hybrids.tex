@@ -16,7 +16,7 @@ redundancy: a \emph{data-parallel hybrid} (Section~\ref{sec:hybrid-dp}) and a
 \label{sec:hybrid-dp}
 
 \paraq{How does the data-parallel hybrid remove shuffles?}
-The key insight is that Gsplit has zero redundancy across all layers, and pays the cost of a shuffle at
+The key insight is that Gsplit has zero redundancy across all layers and pays the cost of a shuffle at
 every layer.
 We divide the model's layers at a \textbf{split point} $k$. Layers $0,\ldots,k{-}1$, counted
 from the seed nodes, run as \textbf{data parallelism}: each GPU samples and computes the
@@ -39,13 +39,13 @@ Setting $k{=}0$ recovers full split (Gsplit), and $k{=}L$ recovers pure data par
 %   }
 
 \paraq{Why not the reverse order, split near the seeds and data parallelism near the inputs?}
-\response{\textbf{Why not the reverse order?} The best plan places data parallelism nearest the seeds.
-Redundancy compounds with distance from the seeds: each redundantly computed vertex needs its own
-sampled neighbours, so redundant work grows by roughly the fanout per layer. A shuffle, by
-contrast, moves only the vertices whose edges cross partitions, and most newly sampled vertices are
-local or already present. Once split parallelism is cheaper at a layer, it therefore stays cheaper
-at every layer farther out, so one split point $k$ covers the best plan, and we expect the reverse
-order to be slower.}
+\response{\textbf{Why not the reverse order?} Let us assume that for a given layer, split parallelism is optimal.
+In this layer, redundancy savings exceed communication costs. 
+Redundancy compounds with distance from the seeds: therefore, all layers below it have 
+exponentially growing redundancy. 
+Communication costs, in contrast, grow much more slowly, often bounded by the number of cross-partition edges. 
+Therefore, for all layers below this layer, split parallelism is preferred over data parallelism.
+}
 % Detail: in the code k is num_redundant_layers (config.num_redundant_layer -> model num_dp and
 % sampler SetNumDP); DDP already all-reduces parameter gradients, so the DP prefix needs no new
 % reduction. Correctness verified by micro-tests MT1/MT2 (plans/01_dp_plus_split.md).
@@ -194,7 +194,7 @@ $k{=}L{-}1$ in $37$ configurations and a smaller $k$ in the remaining three. The
 slower than baseline Gsplit in all $40$ configurations, by $4.6\%$ to $70\%$.
 \response{Overlap does not make the pipeline at least as fast as Gsplit, because the two
 micro-batches do not split the work cleanly in half: hub vertices appear in both, so some
-computation and communication is duplicated, and synchronizing gradients across the pipeline adds
+computation and communication are duplicated, and synchronizing gradients across the pipeline adds
 a fixed overhead that the savings from overlap do not exceed.}
 
 \paraq{What does this section conclude?}

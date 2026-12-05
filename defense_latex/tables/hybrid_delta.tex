@@ -3,7 +3,7 @@
 \centering
 \caption{\textbf{Improvement of the data-parallel hybrid over Gsplit and DGL.}
 \emph{Settings:} model, number of layers $L$, and hidden size $h$.
-\emph{$\Delta$ vs.\ G / vs.\ D:} epoch-time improvement of the best data-parallel hybrid
+\emph{$\Delta$ vs.\ Gsplit / vs.\ DGL:} epoch-time improvement of the best data-parallel hybrid
 over Gsplit and over DGL (positive: hybrid is faster); $k$ is the split point that achieves it.
 Gsplit and DGL times are those of Tables~\ref{tab:sec1-products} and~\ref{tab:sec1-papers}.}
 \label{tab:hybrid-delta}
@@ -15,7 +15,7 @@ Gsplit and DGL times are those of Tables~\ref{tab:sec1-products} and~\ref{tab:se
 \cline{4-11}
 \multicolumn{3}{|c|}{} & \multicolumn{2}{c|}{PCIe} & \multicolumn{2}{c|}{NVLink} & \multicolumn{2}{c|}{PCIe} & \multicolumn{2}{c|}{NVLink} \\
 \cline{4-11}
-\textbf{Model} & $\mathbf{L}$ & $\mathbf{h}$ & vs.\ G & vs.\ D & vs.\ G & vs.\ D & vs.\ G & vs.\ D & vs.\ G & vs.\ D \\
+\textbf{Model} & $\mathbf{L}$ & $\mathbf{h}$ & vs.\ Gsplit & vs.\ DGL & vs.\ Gsplit & vs.\ DGL & vs.\ Gsplit & vs.\ DGL & vs.\ Gsplit & vs.\ DGL \\
 \hline
 \multirow{5}{*}{\textbf{GAT}} & $3$ & $256$ & $+4.4\%$~{\footnotesize $k{=}2$} & $-11.3\%$ & $+1.7\%$~{\footnotesize $k{=}2$} & $-2.1\%$ & $+6.5\%$~{\footnotesize $k{=}2$} & $-4.7\%$ & $+1.8\%$~{\footnotesize $k{=}1$} & $-7.4\%$ \\
  & $3$ & $1024$ & $+13.6\%$~{\footnotesize $k{=}2$} & $+6.6\%$ & $+2.6\%$~{\footnotesize $k{=}2$} & $+12.0\%$ & $+11.0\%$~{\footnotesize $k{=}2$} & $+13.6\%$ & $+4.8\%$~{\footnotesize $k{=}2$} & $+18.1\%$ \\

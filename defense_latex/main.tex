@@ -63,18 +63,19 @@ across a range of settings.
 %   In Gsplit, each GPU owns a METIS partition weighted by sampling frequency; sampling, feature
 %   loading, and the model forward/backward exchange only boundary data across GPUs via NCCL.
 
-\response{\textbf{Background: }In data parallelism, each GPU samples its own minibatch neighbourhood and independently
-computes the hidden representations of its nodes. Minibatches on different GPUs share many
+\response{\textbf{Background: }In data parallelism, each GPU samples its own mini-batch neighbourhood and independently
+computes the hidden representations of its nodes. Mini-batches on different GPUs share many
 vertices, so the GPUs load the same features and compute the same vertices more than once.
 Gsplit removes this redundancy with \emph{split parallelism}: it partitions the graph so that each
 GPU owns a set of vertices (a METIS partition weighted by sampling frequency), and it splits the
-sampled computation graph of every minibatch by owner. Each GPU loads features and computes only
+sampled computation graph of a mini-batch by owner. Each GPU loads features and computes only
 for the vertices it owns. Before every layer, GPUs exchange the activations of vertices whose
 neighbours sit on another GPU, using an all-to-all \emph{shuffle} in the forward pass and its
 reverse in the backward pass.}
 
 This chapter builds on an observation from our earlier ablation studies:
-\emph{Gsplit's gain is inconsistent across settings}---as the model grows, the gain increases in some settings and decreases in others.
+\emph{Gsplit's gain is inconsistent across settings}---as the model grows, the gain increases 
+in some settings and decreases in others.
 
 \paraq{Which settings make Gsplit's gain inconsistent, and why?}
 As the model grows, two parameters raise the cost of the cross-partition \textbf{shuffles}:
@@ -84,16 +85,17 @@ Both also change the computation and data-loading savings that splitting provide
 depends on the GNN model, the graph, and the interconnect.
 
 \paraq{What does this chapter do about it, and in what order?}
-In this chapter, we (i)~\emph{characterize} where Gsplit's gain over the data-parallel baseline is inconsistent
-(Section~\ref{sec:limitations}); (ii)~propose \emph{two hybrid parallelism
+In this chapter, we (i)~\emph{characterize} where Gsplit's gain over the data-parallel baseline
+ is inconsistent (Section~\ref{sec:limitations}); (ii)~propose \emph{two hybrid parallelism
 schemes}---a data-parallel hybrid and a pipeline hybrid---that reduce the communication cost of splitting
-(Section~\ref{sec:hybrids}); (iii)~introduce a \emph{roofline-inspired} model that bounds the gain of each approach,
+(Section~\ref{sec:hybrids}); (iii)~introduce a \emph{roofline-inspired} model that bounds
+ the gain of each approach,
 together with an algorithm that uses it to choose the approach (Section~\ref{sec:roofline}); and
 (iv)~validate the model by comparing its predicted best approach against the measured best
 (Section~\ref{sec:results}).
 
 \paraq{On what hardware and workloads do we measure?}
-\textbf{Experimental Setup.} The preceding chapters used V100 GPUs, which are now deprecated;
+\textbf{Experimental Setup.} The preceding chapters used V100 GPUs, which are now outdated;
 \response{this chapter uses a single node with $4{\times}$\textbf{A100-SXM4-80GB} GPUs and evaluates
 both NVLink and PCIe-class interconnects. A100 servers are deployed both with NVLink and without it,
 and the interconnect sets the cost of Gsplit's shuffle, so we evaluate both.}

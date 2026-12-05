@@ -316,7 +316,7 @@ def write_delta_tex(rows, path, csv_path=DEFAULT_CSV):
          r"\begin{table}[t]", r"\centering",
          r"\caption{\textbf{Improvement of the data-parallel hybrid over Gsplit and DGL.}",
          r"\emph{Settings:} model, number of layers $L$, and hidden size $h$.",
-         r"\emph{$\Delta$ vs.\ G / vs.\ D:} epoch-time improvement of the best data-parallel hybrid",
+         r"\emph{$\Delta$ vs.\ Gsplit / vs.\ DGL:} epoch-time improvement of the best data-parallel hybrid",
          r"over Gsplit and over DGL (positive: hybrid is faster); $k$ is the split point that achieves it.",
          r"Gsplit and DGL times are those of Tables~\ref{tab:sec1-products} and~\ref{tab:sec1-papers}.}",
          r"\label{tab:hybrid-delta}",
@@ -331,7 +331,7 @@ def write_delta_tex(rows, path, csv_path=DEFAULT_CSV):
              r"\multicolumn{2}{c|}{%s}" % HW_LABEL[hw] for g in graphs for hw in HW_ORDER) + r" \\",
          r"\cline{4-%d}" % ncol,
          r"\textbf{Model} & $\mathbf{L}$ & $\mathbf{h}$ & " + " & ".join(
-             r"vs.\ G & vs.\ D" for g in graphs for hw in HW_ORDER) + r" \\",
+             r"vs.\ Gsplit & vs.\ DGL" for g in graphs for hw in HW_ORDER) + r" \\",
          r"\hline"]
     for model in models:
         cells = [c for c in ABLATION_CELLS

@@ -10,7 +10,7 @@ billion-scale graphs. Caching is orthogonal to our hybrids, and with the large m
 GPUs it matters less to the shuffle-versus-redundancy trade-off we study.
 \textbf{Pipelining.} Pipelines overlap communication with computation in full-graph inference
 (Deal~\cite{chen2025deal}), between sampling and computation (TAC), and between the phases of a
-layer inside a GCN accelerator~\cite{rowwise2026gcn}; it is rarely studied, as in our pipeline
+layer inside a GCN accelerator~\cite{rowwise2026gcn}; pipelining is rarely studied, as in our pipeline
 hybrid, for mini-batch training split across GPUs.
 \textbf{Redundancy.} Redundant work has been removed within one GPU, in the sparse kernels of
 FlashSparse~\cite{shi2025flashsparse} and the hypergraph FPGA accelerator RAHP~\cite{yu2024rahp};

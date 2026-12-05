@@ -137,27 +137,32 @@ What is left after removing the useful term is the optimal additional time:
 % Previous wording (kept for reference; savings was defined before it was derived, advisor #13):
 %   A roofline plots a rate against a ratio of the two resources. The ratio here is the \emph{shuffle
 %   savings}, the redundant FLOPs of DGL that Gsplit saves per byte it shuffles: [eq:savings]
-\response{Our goal is one quantity per layer that decides which strategy is cheaper. DGL wins
-exactly when its additional time is the smaller one, and dividing both sides by the shuffled bytes
-separates what depends on the model and the graph from what depends on the machine:
-\begin{equation}
-  \tdp < \tgs
-  \iff \frac{\rhoF\ast \flopsU}{\Tflops} < \frac{\Sgs}{\BWnet}
-  \iff \frac{\rhoF\ast \flopsU}{\Sgs} < \frac{\Tflops}{\BWnet} .
-  \label{eq:rule-direct}
-\end{equation}
-The left side is the redundant FLOPs of DGL that Gsplit avoids per byte it shuffles. We call it
-the \emph{shuffle savings},
-\begin{equation}
-  \inten = \frac{\rhoF\ast \flopsU}{\Sgs} ,
-  \label{eq:savings}
-\end{equation}
-and the right side, which depends only on the machine, is the ridge. The rest of this subsection
-draws this rule as a roofline.}
+% --- CUT 2026-12-05 (kept for reference, not printed): direct decision rule and savings
+% definition (old eqs 1.7, 1.8); they broke the flow from eq:floor-overheads to eq:roofline.
+% Savings is now defined inline where it appears in eq:roofline.
+% \response{Our goal is one quantity per layer that decides which strategy is cheaper. DGL wins
+% exactly when its additional time is the smaller one, and dividing both sides by the shuffled bytes
+% separates what depends on the model and the graph from what depends on the machine:
+% \begin{equation}
+%   \tdp < \tgs
+%   \iff \frac{\rhoF\ast \flopsU}{\Tflops} < \frac{\Sgs}{\BWnet}
+%   \iff \frac{\rhoF\ast \flopsU}{\Sgs} < \frac{\Tflops}{\BWnet} .
+%   \label{eq:rule-direct}
+% \end{equation}
+% The left side is the redundant FLOPs of DGL that Gsplit avoids per byte it shuffles. We call it
+% the \emph{shuffle savings},
+% \begin{equation}
+%   \inten = \frac{\rhoF\ast \flopsU}{\Sgs} ,
+%   \label{eq:savings}
+% \end{equation}
+% and the right side, which depends only on the machine, is the ridge. The rest of this subsection
+% draws this rule as a roofline.}
 The rate is the redundant FLOPs handled per additional second, performed by DGL or saved by Gsplit.
 We obtain it from the optimal additional time~\eqref{eq:floor-overheads} in two steps. Taking the
 reciprocal turns the minimum over times into a maximum over rates, and multiplying both sides by
-the redundant FLOPs $\rhoF\ast \flopsU$ gives the roofline:
+the redundant FLOPs $\rhoF\ast \flopsU$ gives the roofline\response{, whose x-axis is the
+\emph{shuffle savings} $\inten = \rhoF\ast \flopsU/\Sgs$, the redundant FLOPs of DGL that Gsplit
+avoids per byte it shuffles}:
 \begin{equation}
 \begin{aligned}
   \frac{1}{\mathit{time}^{\mathit{add}}_{\mathit{opt}}}
@@ -297,7 +302,7 @@ $\bytesG$ be the useful neighbour-gather bytes of the layer and $\rhoB$ the frac
 gather bytes DGL reads for rows that other GPUs also gather, $\Bdp$ bytes in all; the gather is a random access, so it
 runs at $\BWhbm$. Write $\intenm\equiv\Bdp/\Sgs$ for the \emph{gather savings}, redundant gather
 bytes per shuffled byte. Start again from the two total times, let the useful term factor out of the
-minimum exactly as in~\eqref{eq:time-opt}, and read the optimal additional time as a rate -- now
+minimum exactly as in~\eqref{eq:time-opt}, and read the optimal additional time as a rate---now
 additional HBM random bytes per additional second:
 \begin{align}
   \mathit{time}_{\mathit{dp}} &= \frac{(1+\rhoB)\ast \bytesG}{\BWhbm}
@@ -330,7 +335,7 @@ roofline~\eqref{eq:floor-mem}.}
 \end{figure}
 
 \assume{We assume that the gather and the dense work of a layer overlap}, so DGL's overhead is the larger of the two
-redundant costs, so DGL wins only when it is below the shuffle on \emph{both} rooflines; Gsplit wins
+redundant costs, and DGL wins only when it is below the shuffle on \emph{both} rooflines; Gsplit wins
 as soon as it is cheaper on \emph{either}. In almost every setting the dense branch binds, so the
 compute roofline~\eqref{eq:roofline} decides; the one place the gather binds is the outermost layer of
 4-layer GAT on products, where the second roofline~\eqref{eq:floor-mem} takes over. Naming both

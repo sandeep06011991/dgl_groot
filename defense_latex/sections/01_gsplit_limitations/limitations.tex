@@ -27,7 +27,7 @@ We run \textbf{Gsplit} against
 %   parentheses, the time spent in the forward and backward passes. Since Gsplit's shuffles occur
 %   within the forward and backward passes, FP + BP captures its full communication cost.
 \response{For each configuration we report \emph{performance} as two numbers: the \emph{epoch time},
-which includes sampling and feature loading, and, in parentheses, the \emph{training time}, the
+which includes sampling, feature loading, and training, and, within parentheses, the \emph{training time}, the
 time spent in the forward and backward passes. Since Gsplit's shuffles occur within the forward and
 backward passes, the training time captures their full cost.}
 % Author notes (resolved 2026-11-19, kept for reference):
@@ -134,8 +134,8 @@ We measure it as $\Delta$, Gsplit's improvement in epoch time over data parallel
 Gsplit is faster). Across the $40$ distinct configurations, Gsplit ranges from $73\%$ slower to
 $30\%$ faster ($\Delta$ from $-73\%$ to $+30\%$); it is faster in $13$ configurations and slower in $27$.
 % Detail: 40 = 2 graphs x 2 models x 2 interconnects x 5 points per model (shared default counted once).
-Each factor shifts Gsplit's relative performance in a dominant direction, but none does so
-consistently, and none guarantees that Gsplit outperforms data parallelism.
+% Each factor shifts Gsplit's relative performance in a dominant direction, but none does so
+% consistently, and none guarantees that Gsplit outperforms data parallelism.
 \begin{itemize}\itemsep1pt
   \item \emph{Interconnect.} Moving from PCIe to NVLink improves Gsplit's relative
         performance in $17$ of the $20$ paired configurations, while DGL's own times are nearly
@@ -154,7 +154,7 @@ consistently, and none guarantees that Gsplit outperforms data parallelism.
   \item \emph{Model.} Gsplit's relative performance is higher for GAT than for SAGE in $17$ of the
         $20$ paired configurations, and in $9$ of them Gsplit outperforms data parallelism for GAT
         but not for SAGE (e.g.\ products on NVLink at the default: $\Delta = +10\%$ for GAT, $-23\%$
-        for SAGE). GAT alone does not guarantee that Gsplit outperforms: Gsplit is slower than DGL
+        for SAGE). GAT alone does not guarantee that Gsplit outperforms data parallelism: Gsplit is slower than DGL
         in all $8$ GAT configurations at $h{=}256$ or $L{=}2$.
   \item \emph{Graph.} Gsplit's relative performance is higher on papers100M than on products in
         $17$ of the $20$ paired configurations, but the graph decides which system is faster in only
